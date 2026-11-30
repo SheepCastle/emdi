@@ -13,11 +13,13 @@ export class CommandPaletteController {
   private readonly listEl = document.getElementById('cmd-palette-list') as HTMLDivElement;
 
   private readonly getCommands: () => CommandItem[];
+  private readonly onClose?: () => void;
   private filtered: CommandItem[] = [];
   private activeIndex = 0;
 
-  constructor(opts: { getCommands: () => CommandItem[] }) {
+  constructor(opts: { getCommands: () => CommandItem[]; onClose?: () => void }) {
     this.getCommands = opts.getCommands;
+    this.onClose = opts.onClose;
     this.bindEvents();
   }
 
@@ -33,9 +35,12 @@ export class CommandPaletteController {
     this.input.focus();
   }
 
-  close() {
+  close(restoreFocus = true) {
     if (this.backdrop.classList.contains('hidden')) return;
     this.backdrop.classList.add('hidden');
+    if (restoreFocus) {
+      this.onClose?.();
+    }
   }
 
   private filter(rawQuery: string) {

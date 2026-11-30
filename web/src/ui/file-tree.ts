@@ -7,6 +7,7 @@ export interface FileTreeOptions {
   getActiveFilePath: () => string;
   getOpenTabFiles: () => { fileName: string; filePath: string; fileKind: FileKind; ext: string }[];
   showToast: (msg: string) => void;
+  onQuickOpenClose?: () => void;
 }
 
 const SIDEBAR_WIDTH_KEY = 'emdi:sidebarWidth';
@@ -567,9 +568,12 @@ export class FileTreeController {
     this.triggerQuickSearch('');
   }
 
-  closeQuickOpen() {
+  closeQuickOpen(restoreFocus = true) {
     if (this.quickBackdrop.classList.contains('hidden')) return;
     this.quickBackdrop.classList.add('hidden');
+    if (restoreFocus) {
+      this.opts.onQuickOpenClose?.();
+    }
   }
 
   private triggerQuickSearch(query: string) {
@@ -654,7 +658,7 @@ export class FileTreeController {
       });
 
       btn.addEventListener('click', () => {
-        this.closeQuickOpen();
+        this.closeQuickOpen(false);
         this.opts.postNative({ type: 'openFilePath', path: item.path });
       });
 
@@ -696,7 +700,7 @@ export class FileTreeController {
         event.preventDefault();
         const selected = this.quickResults[this.quickIndex];
         if (selected) {
-          this.closeQuickOpen();
+          this.closeQuickOpen(false);
           this.opts.postNative({ type: 'openFilePath', path: selected.path });
         }
       }
