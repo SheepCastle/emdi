@@ -37,6 +37,10 @@ export class FindReplaceController {
     return !this.barEl.classList.contains('hidden');
   }
 
+  get hasQuery(): boolean {
+    return this.findInput.value.length > 0;
+  }
+
   private bindEvents() {
     this.findInput.addEventListener('input', () => {
       this.activeIndex = 0;

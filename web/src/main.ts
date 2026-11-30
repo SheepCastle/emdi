@@ -2635,6 +2635,17 @@ window.addEventListener('keydown', (event) => {
     }
   }
 
+  if (event.key === 'F3' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    if (findReplace.isOpen) {
+      event.preventDefault();
+      if (findReplace.hasQuery) {
+        if (event.shiftKey) findReplace.prev();
+        else findReplace.next();
+      }
+      return;
+    }
+  }
+
   const isMod = isMacPlatform ? (event.metaKey && !event.ctrlKey) : (event.ctrlKey && !event.metaKey);
   if (!isMod) return;
 
@@ -2779,6 +2790,17 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     fileTree.openQuickOpen();
     return;
+  }
+
+  if (key === 'g' && !event.altKey) {
+    if (findReplace.isOpen) {
+      event.preventDefault();
+      if (findReplace.hasQuery) {
+        if (event.shiftKey) findReplace.prev();
+        else findReplace.next();
+      }
+      return;
+    }
   }
 
   if (key === 'f' && event.shiftKey && !event.altKey) {
