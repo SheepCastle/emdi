@@ -259,12 +259,23 @@ configureDataviewBridge({
   getActiveTabId: () => activeTabId ?? '',
 });
 
+function focusActiveEditor() {
+  const tab = getActiveTab();
+  if (!tab) return;
+  if (tab.isSourceMode) {
+    sourceEditorEl.focus();
+  } else if (tab.fileKind === 'markdown') {
+    editor.commands.focus();
+  }
+}
+
 const fileTree = new FileTreeController({
   postNative,
   getActiveFilePath: () => getActiveTab()?.filePath ?? '',
   getOpenTabFiles: () =>
     tabs.map((t) => ({ fileName: t.fileName, filePath: t.filePath, fileKind: t.fileKind, ext: t.ext })),
   showToast,
+  onQuickOpenClose: focusActiveEditor,
 });
 
 const inspector = new InspectorController({
@@ -1639,6 +1650,7 @@ function isPeriodicNoteFileName(fileName: string): boolean {
 // ── Command Palette (Cmd+Shift+P) ──
 
 const commandPalette = new CommandPaletteController({
+  onClose: focusActiveEditor,
   getCommands: (): CommandItem[] => [
     {
       id: 'periodic-daily',
@@ -1676,7 +1688,7 @@ const commandPalette = new CommandPaletteController({
       id: 'periodic-prev',
       title: '이전 주기 노트 (어제 / 지난주 / 지난달)',
       category: '주기',
-      shortcut: '⌥←',
+      shortcut: '⌘⌥←',
       keywords: ['prev', 'previous', 'yesterday', '이전', '어제', '지난주'],
       run: () => postNative({ type: 'navigatePeriodicNote', delta: -1 }),
     },
@@ -1684,7 +1696,7 @@ const commandPalette = new CommandPaletteController({
       id: 'periodic-next',
       title: '다음 주기 노트 (내일 / 다음주 / 다음달)',
       category: '주기',
-      shortcut: '⌥→',
+      shortcut: '⌘⌥→',
       keywords: ['next', 'tomorrow', '다음', '내일', '다음주'],
       run: () => postNative({ type: 'navigatePeriodicNote', delta: 1 }),
     },
@@ -2701,15 +2713,15 @@ window.addEventListener('keydown', (event) => {
 
   if (key === ',' && !event.shiftKey && !event.altKey) {
     event.preventDefault();
-    fileTree.closeQuickOpen();
-    commandPalette.close();
+    fileTree.closeQuickOpen(false);
+    commandPalette.close(false);
     settingsModal.open('appearance');
     return;
   }
 
   if (key === 'p' && event.shiftKey && !event.altKey) {
     event.preventDefault();
-    fileTree.closeQuickOpen();
+    fileTree.closeQuickOpen(false);
     commandPalette.open();
     return;
   }
@@ -2865,25 +2877,25 @@ window.__emdi = {
   revealActiveInTree: () => fileTree.revealActiveFile(),
   toggleFocusMode,
   openQuickOpen: () => {
-    commandPalette.close();
+    commandPalette.close(false);
     feedbackModal.close();
     fileTree.openQuickOpen();
   },
   openCommandPalette: () => {
-    fileTree.closeQuickOpen();
+    fileTree.closeQuickOpen(false);
     settingsModal.close();
     feedbackModal.close();
     commandPalette.open();
   },
   openSettings: (payload) => {
-    fileTree.closeQuickOpen();
-    commandPalette.close();
+    fileTree.closeQuickOpen(false);
+    commandPalette.close(false);
     feedbackModal.close();
     settingsModal.open(payload?.tab ?? 'appearance');
   },
   openFeedback: () => {
-    fileTree.closeQuickOpen();
-    commandPalette.close();
+    fileTree.closeQuickOpen(false);
+    commandPalette.close(false);
     settingsModal.close();
     feedbackModal.open();
   },
@@ -2963,8 +2975,8 @@ window.__emdi = {
     if (enabled) {
       floatingTools.hideAll();
       hideLinkTooltip();
-      fileTree.closeQuickOpen();
-      commandPalette.close();
+      fileTree.closeQuickOpen(false);
+      commandPalette.close(false);
       settingsModal.close();
       feedbackModal.close();
     }
