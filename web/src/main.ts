@@ -1390,11 +1390,11 @@ try {
   applyWidthMode(false, false);
 }
 
-function requestSave(targetTabId?: string) {
+function requestSave(targetTabId?: string, saveAs = false) {
   const tab = targetTabId ? tabs.find((t) => t.id === targetTabId) : getActiveTab();
   if (!tab || !isEditableTextKind(tab.fileKind)) return;
   const content = getTabFullContent(tab);
-  postNative({ type: 'save', tabId: tab.id, content, autoSave: false });
+  postNative({ type: saveAs ? 'saveAs' : 'save', tabId: tab.id, content, autoSave: false });
 }
 
 function applyFontSize(size: number) {
@@ -2693,9 +2693,19 @@ window.addEventListener('keydown', (event) => {
       postNative({ type: 'refreshAll' });
       return;
     }
-    if (winKey === ',' && !event.altKey && !event.shiftKey) {
+    if (winKey === 'r' && event.shiftKey && !event.altKey) {
       event.preventDefault();
-      settingsModal.open('appearance');
+      postNative({ type: 'revealInFinder', tabId: activeTabId ?? '' });
+      return;
+    }
+    if (winKey === 's' && event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      requestSave(undefined, true);
+      return;
+    }
+    if (winKey === 'c' && event.altKey && !event.shiftKey) {
+      event.preventDefault();
+      copyRichText();
       return;
     }
     if (winKey === 'p' && !event.shiftKey && !event.altKey) {
@@ -2726,6 +2736,7 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     fileTree.closeQuickOpen(false);
     commandPalette.close(false);
+    feedbackModal.close();
     settingsModal.open('appearance');
     return;
   }
@@ -2857,6 +2868,14 @@ window.addEventListener('keydown', (event) => {
   } else if (key === '0') {
     event.preventDefault();
     applyFontSize(15.5);
+  } else if (event.shiftKey && !event.altKey && (event.code === 'BracketLeft' || event.code === 'BracketRight')) {
+    event.preventDefault();
+    if (tabs.length > 1 && activeTabId) {
+      const idx = tabs.findIndex((t) => t.id === activeTabId);
+      const delta = event.code === 'BracketLeft' ? -1 : 1;
+      const nextIdx = (idx + delta + tabs.length) % tabs.length;
+      activateTabLocal(tabs[nextIdx].id, undefined, true);
+    }
   } else if (key === '[' && !event.shiftKey) {
     event.preventDefault();
     navigateHistory(-1);
