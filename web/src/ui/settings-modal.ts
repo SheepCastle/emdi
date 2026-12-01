@@ -287,6 +287,7 @@ export class SettingsModalController {
         items: [
           ['새 탭 / 탭 닫기', `${mod}T / ${mod}W`],
           ['닫은 탭 다시 열기', `${mod}${shift}T`],
+          ['이전 탭 / 다음 탭', `${mod}${shift}[ / ]`],
           ['탭 번호로 바로 이동', `${mod}1~9`],
           ['탭 히스토리 뒤로 / 앞으로', `${mod}[ / ${mod}]`],
           ['링크 · 위키링크 열기', `${isMac ? '⌘' : 'Ctrl'}+클릭`],
@@ -304,6 +305,7 @@ export class SettingsModalController {
         items: [
           ['슬래시 블록 메뉴', '빈 줄에서 /'],
           ['찾기 / 찾기 및 바꾸기', `${mod}F / ${mod}${alt}F`],
+          ['다음 / 이전 검색 결과 이동', `${mod}G / ${mod}${shift}G / F3`],
           ['체크박스 토글', `${mod}Enter`],
           ['줄 · 목록 위/아래 이동', `${alt}↑ / ↓`],
           ['굵게 / 형광펜 / 링크 삽입', `${mod}${shift}B / H / K`],
