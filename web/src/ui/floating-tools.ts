@@ -1,85 +1,127 @@
 import type { Editor } from '@tiptap/core';
 
+type SlashGroup = 'block' | 'inline';
+
 interface SlashItem {
   id: string;
+  group: SlashGroup;
   title: string;
   desc: string;
   badge: string;
+  badgeClass?: string;
   keywords: string[];
-  run: (editor: Editor) => void;
+  markdownSyntax: string;
+  markdownTip: string;
+  run: (editor: Editor, ctrl: FloatingToolsController) => void;
 }
+
+const SLASH_GROUP_LABELS: Record<SlashGroup, string> = {
+  block: '블록 서식',
+  inline: '인라인 서식',
+};
+
+const isMacLike = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+const MOD_BOLD_LABEL = isMacLike ? '⌘⇧B' : 'Ctrl+Shift+B';
+const MOD_ITALIC_LABEL = isMacLike ? '⌘I' : 'Ctrl+I';
 
 const SLASH_ITEMS: SlashItem[] = [
   {
     id: 'h1',
+    group: 'block',
     title: '제목 1',
     desc: '큰 섹션 제목',
     badge: 'H1',
     keywords: ['h1', 'heading', '제목', '헤딩', '1'],
+    markdownSyntax: '# 제목',
+    markdownTip: '줄 맨 앞에서 # 입력 후 스페이스',
     run: (editor) => editor.chain().focus().toggleHeading({ level: 1 }).run(),
   },
   {
     id: 'h2',
+    group: 'block',
     title: '제목 2',
     desc: '중간 섹션 제목',
     badge: 'H2',
     keywords: ['h2', 'heading', '제목', '헤딩', '2'],
+    markdownSyntax: '## 제목',
+    markdownTip: '줄 맨 앞에서 ## 입력 후 스페이스',
     run: (editor) => editor.chain().focus().toggleHeading({ level: 2 }).run(),
   },
   {
     id: 'h3',
+    group: 'block',
     title: '제목 3',
     desc: '하위 섹션 제목',
     badge: 'H3',
     keywords: ['h3', 'heading', '제목', '헤딩', '3'],
+    markdownSyntax: '### 제목',
+    markdownTip: '줄 맨 앞에서 ### 입력 후 스페이스',
     run: (editor) => editor.chain().focus().toggleHeading({ level: 3 }).run(),
   },
   {
     id: 'bullet',
+    group: 'block',
     title: '글머리 목록',
     desc: '기본 점 목록',
     badge: '•',
     keywords: ['bullet', 'list', 'ul', '목록', '리스트'],
+    markdownSyntax: '- 항목 1\n- 항목 2',
+    markdownTip: '줄 맨 앞에서 - 또는 * 입력 후 스페이스',
     run: (editor) => editor.chain().focus().toggleBulletList().run(),
   },
   {
     id: 'ordered',
+    group: 'block',
     title: '번호 목록',
     desc: '순서가 있는 목록',
     badge: '1.',
     keywords: ['ordered', 'number', 'ol', '번호', '목록'],
+    markdownSyntax: '1. 첫 번째\n2. 두 번째',
+    markdownTip: '줄 맨 앞에서 1. 입력 후 스페이스',
     run: (editor) => editor.chain().focus().toggleOrderedList().run(),
   },
   {
     id: 'task',
+    group: 'block',
     title: '체크리스트',
     desc: '할 일 체크박스 목록',
     badge: '☑',
     keywords: ['task', 'todo', 'check', '체크', '할일'],
+    markdownSyntax: '- [ ] 할 일\n- [x] 완료됨',
+    markdownTip: '줄 맨 앞에서 [ ] 입력 후 스페이스',
     run: (editor) => editor.chain().focus().toggleTaskList().run(),
   },
   {
     id: 'table',
+    group: 'block',
     title: '표 (3×3)',
     desc: '헤더 포함 표 삽입',
     badge: '⊞',
     keywords: ['table', '표', '테이블'],
+    markdownSyntax: '| 열 1 | 열 2 |\n| --- | --- |\n| 내용 | 내용 |',
+    markdownTip: '파이프(|)와 구분선(---)으로 표 작성',
     run: (editor) => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
   },
   {
     id: 'code',
+    group: 'block',
     title: '코드 블록',
     desc: '문법 하이라이팅 코드',
     badge: '</>',
     keywords: ['code', 'snippet', '코드', '코드블록'],
+    markdownSyntax: '```ts\n코드 입력\n```',
+    markdownTip: '백틱 3개(```) 입력 후 Enter 또는 언어명 입력',
     run: (editor) => editor.chain().focus().toggleCodeBlock().run(),
   },
   {
     id: 'mermaid',
+    group: 'block',
     title: 'Mermaid 다이어그램',
     desc: '흐름도 및 아키텍처 다이어그램',
     badge: '◇',
     keywords: ['mermaid', 'diagram', 'chart', '다이어그램', '구조도', '차트'],
+    markdownSyntax: '```mermaid\nflowchart LR\n  A[시작] --> B[완료]\n```',
+    markdownTip: '코드 블록 언어를 mermaid로 지정',
     run: (editor) => {
       editor
         .chain()
@@ -94,18 +136,24 @@ const SLASH_ITEMS: SlashItem[] = [
   },
   {
     id: 'quote',
+    group: 'block',
     title: '인용구',
     desc: '인용 블록',
     badge: '❝',
     keywords: ['quote', 'blockquote', '인용', '인용구'],
+    markdownSyntax: '> 인용할 내용',
+    markdownTip: '줄 맨 앞에서 > 입력 후 스페이스',
     run: (editor) => editor.chain().focus().toggleBlockquote().run(),
   },
   {
     id: 'callout-note',
+    group: 'block',
     title: '콜아웃 (NOTE)',
     desc: 'Obsidian 안내 카드',
     badge: 'i',
     keywords: ['callout', 'note', 'info', '콜아웃', '노트', '안내'],
+    markdownSyntax: '> [!NOTE] 참고\n> 안내 내용',
+    markdownTip: '인용구 첫 줄을 [!NOTE] 로 시작',
     run: (editor) => {
       editor
         .chain()
@@ -122,10 +170,13 @@ const SLASH_ITEMS: SlashItem[] = [
   },
   {
     id: 'callout-warning',
+    group: 'block',
     title: '콜아웃 (WARNING)',
     desc: '주의 및 경고 카드',
     badge: '!',
     keywords: ['callout', 'warning', 'warn', '경고', '주의', '콜아웃'],
+    markdownSyntax: '> [!WARNING] 주의\n> 확인 내용',
+    markdownTip: '인용구 첫 줄을 [!WARNING] 으로 시작',
     run: (editor) => {
       editor
         .chain()
@@ -142,11 +193,84 @@ const SLASH_ITEMS: SlashItem[] = [
   },
   {
     id: 'hr',
+    group: 'block',
     title: '구분선',
     desc: '수평 구분선',
     badge: '―',
     keywords: ['hr', 'divider', 'line', '구분선'],
+    markdownSyntax: '---',
+    markdownTip: '빈 줄에서 --- 입력 후 Enter',
     run: (editor) => editor.chain().focus().setHorizontalRule().run(),
+  },
+  {
+    id: 'bold',
+    group: 'inline',
+    title: '굵게',
+    desc: '텍스트 강조 (진하게)',
+    badge: 'B',
+    badgeClass: 'slash-badge-bold',
+    keywords: ['bold', 'strong', '굵게', '진하게', '볼드', '강조'],
+    markdownSyntax: '**굵은 텍스트**',
+    markdownTip: `**로 감싸거나 단축키 ${MOD_BOLD_LABEL} 사용`,
+    run: (editor) => editor.chain().focus().toggleBold().run(),
+  },
+  {
+    id: 'italic',
+    group: 'inline',
+    title: '기울임',
+    desc: '기울임꼴 텍스트',
+    badge: 'I',
+    badgeClass: 'slash-badge-italic',
+    keywords: ['italic', 'em', '기울임', '이탤릭'],
+    markdownSyntax: '*기울임 텍스트*',
+    markdownTip: `*로 감싸거나 단축키 ${MOD_ITALIC_LABEL} 사용`,
+    run: (editor) => editor.chain().focus().toggleItalic().run(),
+  },
+  {
+    id: 'strike',
+    group: 'inline',
+    title: '취소선',
+    desc: '가운데 줄 긋기',
+    badge: 'S',
+    badgeClass: 'slash-badge-strike',
+    keywords: ['strike', 'strikethrough', 'del', '취소선', '삭제선'],
+    markdownSyntax: '~~취소선 텍스트~~',
+    markdownTip: '~~로 감싸 취소선 적용',
+    run: (editor) => editor.chain().focus().toggleStrike().run(),
+  },
+  {
+    id: 'inline-code',
+    group: 'inline',
+    title: '인라인 코드',
+    desc: '문장 안 코드 강조 표현',
+    badge: '`c`',
+    keywords: ['inline', 'code', 'backtick', '인라인', '코드', '백틱'],
+    markdownSyntax: '`코드`  ·  **`굵은 코드`**',
+    markdownTip: '백틱(`)으로 감싸 작성 · **로 감싸 굵게 조합 가능',
+    run: (editor) => editor.chain().focus().toggleCode().run(),
+  },
+  {
+    id: 'highlight',
+    group: 'inline',
+    title: '하이라이트',
+    desc: '형광펜 배경 강조',
+    badge: 'H',
+    badgeClass: 'slash-badge-highlight',
+    keywords: ['highlight', 'mark', '하이라이트', '형광펜', '강조'],
+    markdownSyntax: '==강조할 텍스트==',
+    markdownTip: '==로 감싸 형광펜 강조 적용',
+    run: (editor) => editor.chain().focus().toggleHighlight().run(),
+  },
+  {
+    id: 'link',
+    group: 'inline',
+    title: '링크',
+    desc: '웹 주소 또는 파일 연결',
+    badge: '↗',
+    keywords: ['link', 'url', 'href', '링크', '주소'],
+    markdownSyntax: '[표시 텍스트](https://example.com)',
+    markdownTip: '대괄호와 소괄호로 하이퍼링크 작성',
+    run: (_editor, ctrl) => ctrl.openLinkEditor(),
   },
 ];
 
@@ -166,7 +290,9 @@ export class FloatingToolsController {
 
   // Slash Menu
   private readonly slashEl = document.getElementById('slash-menu') as HTMLDivElement;
+  private readonly slashHintEl = document.getElementById('slash-md-hint') as HTMLDivElement | null;
   private slashActive = false;
+  private slashHintVisible = false;
   private slashRange: { from: number; to: number } | null = null;
   private slashFiltered: SlashItem[] = [];
   private slashIndex = 0;
@@ -179,6 +305,7 @@ export class FloatingToolsController {
     this.isSourceMode = opts.isSourceMode;
     this.editorScrollEl = opts.editorScrollEl;
     this.bindBubbleEvents();
+    this.bindSlashEvents();
     this.bindTableEvents();
     this.bindEditorEvents();
   }
@@ -293,6 +420,16 @@ export class FloatingToolsController {
     const raw = this.bubbleLinkInput.value.trim();
     if (!raw) {
       this.editor.chain().focus().unsetLink().run();
+    } else if (this.editor.state.selection.empty && !this.editor.isActive('link')) {
+      this.editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: 'text',
+          text: raw,
+          marks: [{ type: 'link', attrs: { href: raw } }],
+        })
+        .run();
     } else {
       this.editor.chain().focus().extendMarkRange('link').setLink({ href: raw }).run();
     }
@@ -434,20 +571,36 @@ export class FloatingToolsController {
 
   // ── Slash Command Menu ──
 
+  private bindSlashEvents() {
+    this.slashEl.addEventListener('mouseleave', () => {
+      this.hideSlashHint();
+    });
+    this.slashEl.addEventListener('scroll', () => {
+      if (!this.slashHintVisible) return;
+      const activeBtn = this.slashEl.querySelectorAll<HTMLButtonElement>('.slash-item')[this.slashIndex];
+      const item = this.slashFiltered[this.slashIndex];
+      if (activeBtn && item) {
+        this.showSlashHint(item, activeBtn);
+      } else {
+        this.hideSlashHint();
+      }
+    });
+  }
+
   handleKeyDown(event: KeyboardEvent): boolean {
     if (!this.slashActive) return false;
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       this.slashIndex = (this.slashIndex + 1) % Math.max(1, this.slashFiltered.length);
-      this.renderSlashItems();
+      this.syncSlashActiveItem();
       return true;
     }
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       const len = Math.max(1, this.slashFiltered.length);
       this.slashIndex = (this.slashIndex - 1 + len) % len;
-      this.renderSlashItems();
+      this.syncSlashActiveItem();
       return true;
     }
     if (event.key === 'Enter' || event.key === 'Tab') {
@@ -464,10 +617,88 @@ export class FloatingToolsController {
     return false;
   }
 
+  private hideSlashHint() {
+    this.slashHintVisible = false;
+    if (!this.slashHintEl) return;
+    this.slashHintEl.classList.add('hidden');
+    this.slashHintEl.setAttribute('aria-hidden', 'true');
+  }
+
+  private showSlashHint(item: SlashItem, anchorBtn: HTMLElement) {
+    if (!this.slashHintEl || !this.slashActive) return;
+
+    this.slashHintEl.innerHTML = '';
+
+    const head = document.createElement('div');
+    head.className = 'slash-hint-head';
+
+    const label = document.createElement('span');
+    label.className = 'slash-hint-label';
+    label.textContent = '마크다운 직접 입력';
+
+    const name = document.createElement('span');
+    name.className = 'slash-hint-name';
+    name.textContent = item.title;
+
+    head.appendChild(label);
+    head.appendChild(name);
+
+    const code = document.createElement('pre');
+    code.className = 'slash-hint-code';
+    code.textContent = item.markdownSyntax;
+
+    const tip = document.createElement('div');
+    tip.className = 'slash-hint-tip';
+    tip.textContent = item.markdownTip;
+
+    this.slashHintEl.appendChild(head);
+    this.slashHintEl.appendChild(code);
+    this.slashHintEl.appendChild(tip);
+
+    this.slashHintEl.classList.remove('hidden');
+    this.slashHintEl.setAttribute('aria-hidden', 'false');
+    this.slashHintVisible = true;
+
+    const menuRect = this.slashEl.getBoundingClientRect();
+    const itemRect = anchorBtn.getBoundingClientRect();
+    const hintRect = this.slashHintEl.getBoundingClientRect();
+
+    const gap = 8;
+    let left = menuRect.right + gap;
+    let side: 'right' | 'left' = 'right';
+    if (left + hintRect.width > window.innerWidth - 12) {
+      left = Math.max(12, menuRect.left - hintRect.width - gap);
+      side = 'left';
+    }
+
+    const clampedAnchorTop = Math.max(menuRect.top, Math.min(menuRect.bottom - 28, itemRect.top));
+    const top = Math.max(48, Math.min(window.innerHeight - hintRect.height - 16, clampedAnchorTop - 4));
+
+    this.slashHintEl.dataset.side = side;
+    this.slashHintEl.style.left = `${left}px`;
+    this.slashHintEl.style.top = `${top}px`;
+  }
+
+  private syncSlashActiveItem() {
+    const items = this.slashEl.querySelectorAll<HTMLButtonElement>('.slash-item');
+    items.forEach((el, i) => {
+      el.classList.toggle('active', i === this.slashIndex);
+    });
+    const activeBtn = items[this.slashIndex];
+    if (activeBtn) {
+      activeBtn.scrollIntoView({ block: 'nearest' });
+      if (this.slashHintVisible) {
+        const item = this.slashFiltered[this.slashIndex];
+        if (item) this.showSlashHint(item, activeBtn);
+      }
+    }
+  }
+
   private hideSlash() {
     this.slashActive = false;
     this.slashRange = null;
     this.slashEl.classList.add('hidden');
+    this.hideSlashHint();
   }
 
   private updateSlashMenu() {
@@ -522,11 +753,40 @@ export class FloatingToolsController {
 
   private renderSlashItems() {
     this.slashEl.innerHTML = '';
+    let lastGroup: SlashGroup | null = null;
     this.slashFiltered.forEach((item, idx) => {
+      if (item.group !== lastGroup) {
+        lastGroup = item.group;
+        const header = document.createElement('div');
+        header.className = 'slash-section-label';
+        header.textContent = SLASH_GROUP_LABELS[item.group];
+        this.slashEl.appendChild(header);
+      }
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = idx === this.slashIndex ? 'slash-item active' : 'slash-item';
-      btn.innerHTML = `<span class="slash-badge">${item.badge}</span><span class="slash-meta"><span class="slash-title">${item.title}</span><span class="slash-desc">${item.desc}</span></span>`;
+
+      const badgeEl = document.createElement('span');
+      badgeEl.className = item.badgeClass ? `slash-badge ${item.badgeClass}` : 'slash-badge';
+      badgeEl.textContent = item.badge;
+
+      const metaEl = document.createElement('span');
+      metaEl.className = 'slash-meta';
+
+      const titleEl = document.createElement('span');
+      titleEl.className = 'slash-title';
+      titleEl.textContent = item.title;
+
+      const descEl = document.createElement('span');
+      descEl.className = 'slash-desc';
+      descEl.textContent = item.desc;
+
+      metaEl.appendChild(titleEl);
+      metaEl.appendChild(descEl);
+      btn.appendChild(badgeEl);
+      btn.appendChild(metaEl);
+
       btn.addEventListener('mousedown', (event) => {
         event.preventDefault();
         this.executeSlashItem(item);
@@ -536,9 +796,20 @@ export class FloatingToolsController {
         this.slashEl.querySelectorAll('.slash-item').forEach((el, i) => {
           el.classList.toggle('active', i === idx);
         });
+        this.showSlashHint(item, btn);
       });
       this.slashEl.appendChild(btn);
     });
+
+    if (this.slashHintVisible) {
+      const activeBtn = this.slashEl.querySelectorAll<HTMLButtonElement>('.slash-item')[this.slashIndex];
+      const activeItem = this.slashFiltered[this.slashIndex];
+      if (activeBtn && activeItem) {
+        this.showSlashHint(activeItem, activeBtn);
+      } else {
+        this.hideSlashHint();
+      }
+    }
   }
 
   private positionSlashMenu(pos: number) {
@@ -553,6 +824,13 @@ export class FloatingToolsController {
       }
       this.slashEl.style.left = `${left}px`;
       this.slashEl.style.top = `${top}px`;
+      if (this.slashHintVisible) {
+        const activeBtn = this.slashEl.querySelectorAll<HTMLButtonElement>('.slash-item')[this.slashIndex];
+        const activeItem = this.slashFiltered[this.slashIndex];
+        if (activeBtn && activeItem) {
+          this.showSlashHint(activeItem, activeBtn);
+        }
+      }
     } catch {
       this.hideSlash();
     }
@@ -564,7 +842,7 @@ export class FloatingToolsController {
     if (range) {
       this.editor.chain().focus().deleteRange(range).run();
     }
-    item.run(this.editor);
+    item.run(this.editor, this);
   }
 
   // ── Hook into Editor & Scroll ──

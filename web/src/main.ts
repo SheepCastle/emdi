@@ -22,9 +22,12 @@ import {
 } from './markdown-preprocess';
 import {
   CalloutDecorator,
+  EmdiBold,
+  EmdiCode,
   EmdiCodeBlock,
   EmdiHighlight,
   EmdiImage,
+  EmdiStrike,
   EmdiWikiLink,
   InlineCodeUrlDecorator,
   SearchHighlight,
@@ -358,8 +361,14 @@ const editor: Editor = new Editor({
   extensions: [
     StarterKit.configure({
       heading: { levels: [1, 2, 3, 4] },
+      bold: false,
+      strike: false,
       codeBlock: false,
+      code: false,
     }),
+    EmdiBold,
+    EmdiStrike,
+    EmdiCode,
     EmdiCodeBlock,
     EmdiHighlight,
     EmdiWikiLink,
@@ -477,6 +486,19 @@ const editor: Editor = new Editor({
   inspector.refreshAll(false);
   },
 });
+
+// Ensure pasted Markdown also applies CJK/inline-code bold preprocessing
+const mdParser = (editor.storage as { markdown?: { parser?: { parse: (content: string, opts?: { inline?: boolean }) => string } } })
+  .markdown?.parser;
+if (mdParser && typeof mdParser.parse === 'function') {
+  const origParse = mdParser.parse.bind(mdParser);
+  mdParser.parse = (content: string, opts?: { inline?: boolean }) => {
+    if (opts?.inline && typeof content === 'string') {
+      return origParse(preprocessMarkdownForEditor(content), opts);
+    }
+    return origParse(content, opts);
+  };
+}
 
 const findReplace = new FindReplaceController({
   editor,

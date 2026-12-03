@@ -1,4 +1,7 @@
 import { Extension, Node as TiptapNode, mergeAttributes } from '@tiptap/core';
+import Bold from '@tiptap/extension-bold';
+import Code from '@tiptap/extension-code';
+import Strike from '@tiptap/extension-strike';
 import Image from '@tiptap/extension-image';
 import Highlight from '@tiptap/extension-highlight';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
@@ -267,12 +270,58 @@ export const EmdiHighlight = Highlight.extend({
           open: '==',
           close: '==',
           mixable: true,
-          expelEnclosingWhitespace: true,
+          expelEnclosingWhitespace: false,
         },
         parse: {},
       },
     };
   },
+});
+
+// ── 3b. EmdiBold & EmdiStrike (Preserve CJK/Korean + inline-code delimiters on round-trip) ──
+// tiptap-markdown's trimInline() runs when expelEnclosingWhitespace is true and shifts closing
+// `**` / `~~` inside backticks or parentheses when followed by Korean particles (e.g. **`code`**으로 -> **`code**`으로).
+
+export const EmdiBold = Bold.extend({
+  addStorage() {
+    return {
+      markdown: {
+        serialize: {
+          open: '**',
+          close: '**',
+          mixable: true,
+          expelEnclosingWhitespace: false,
+        },
+        parse: {},
+      },
+    };
+  },
+});
+
+export const EmdiStrike = Strike.extend({
+  addStorage() {
+    return {
+      markdown: {
+        serialize: {
+          open: '~~',
+          close: '~~',
+          mixable: true,
+          expelEnclosingWhitespace: false,
+        },
+        parse: {},
+      },
+    };
+  },
+});
+
+// ── 3c. EmdiCode (Inline `code` mark that composes with bold/italic/strike/highlight/link) ──
+
+export const EmdiCode = Code.extend({
+  // Default TipTap Code uses excludes: '_', which strips bold/italic/strike/highlight/link.
+  // Allowing coexistence and keeping lower priority places `code` innermost in the schema
+  // so DOM renders <strong><code>...</code></strong> and markdown serializes as **`...`**.
+  excludes: 'code',
+  priority: 50,
 });
 
 // ── 4. EmdiCodeBlock (Lowlight Syntax Highlighting + Copy + Language Picker + Mermaid) ──

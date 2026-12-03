@@ -520,19 +520,19 @@
     <!-- 플로팅 선택 서식 툴바 (Bubble Menu) -->
     <div id="bubble-menu" class="bubble-menu hidden" role="toolbar">
       <div id="bubble-buttons" class="bubble-buttons">
-        <button data-cmd="bold" class="bubble-btn" type="button" title="굵게 (⌘⇧B)"><b>B</b></button>
-        <button data-cmd="italic" class="bubble-btn" type="button" title="기울임 (⌘I)"><i>I</i></button>
-        <button data-cmd="strike" class="bubble-btn" type="button" title="취소선"><s>S</s></button>
-        <button data-cmd="code" class="bubble-btn mono" type="button" title="인라인 코드">&lt;/&gt;</button>
+        <button data-cmd="bold" class="bubble-btn" type="button" title="굵게 (**텍스트** · ⌘⇧B)"><b>B</b></button>
+        <button data-cmd="italic" class="bubble-btn" type="button" title="기울임 (*텍스트* · ⌘I)"><i>I</i></button>
+        <button data-cmd="strike" class="bubble-btn" type="button" title="취소선 (~~텍스트~~)"><s>S</s></button>
+        <button data-cmd="code" class="bubble-btn mono" type="button" title="인라인 코드 (`코드`)">&lt;/&gt;</button>
         <button data-cmd="highlight" class="bubble-btn" type="button" title="하이라이트 (==강조==)">
           <span class="hl-chip">H</span>
         </button>
         <span class="bubble-sep"></span>
-        <button data-cmd="h1" class="bubble-btn" type="button" title="제목 1">H1</button>
-        <button data-cmd="h2" class="bubble-btn" type="button" title="제목 2">H2</button>
-        <button data-cmd="h3" class="bubble-btn" type="button" title="제목 3">H3</button>
+        <button data-cmd="h1" class="bubble-btn" type="button" title="제목 1 (# )">H1</button>
+        <button data-cmd="h2" class="bubble-btn" type="button" title="제목 2 (## )">H2</button>
+        <button data-cmd="h3" class="bubble-btn" type="button" title="제목 3 (### )">H3</button>
         <span class="bubble-sep"></span>
-        <button data-cmd="link" class="bubble-btn" type="button" title="링크 삽입/편집">링크</button>
+        <button data-cmd="link" class="bubble-btn" type="button" title="링크 삽입/편집 ([텍스트](URL))">링크</button>
       </div>
       <div id="bubble-link-form" class="bubble-link-form hidden">
         <input id="bubble-link-input" class="bubble-link-input" type="text" placeholder="URL 또는 파일 경로 입력..." spellcheck="false" />
@@ -543,6 +543,7 @@
 
     <!-- 슬래시 커맨드 메뉴 -->
     <div id="slash-menu" class="slash-menu hidden" role="listbox"></div>
+    <div id="slash-md-hint" class="slash-md-hint hidden" role="tooltip" aria-hidden="true"></div>
 
     <!-- 표 편집 플로팅 바 -->
     <div id="table-toolbar" class="table-toolbar hidden" role="toolbar">

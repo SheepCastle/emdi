@@ -2739,6 +2739,7 @@ html[data-theme-mode='light'] .quick-open-backdrop {
 html[data-theme-mode='light'] .find-bar,
 html[data-theme-mode='light'] .bubble-menu,
 html[data-theme-mode='light'] .slash-menu,
+html[data-theme-mode='light'] .slash-md-hint,
 html[data-theme-mode='light'] .context-menu,
 html[data-theme-mode='light'] .link-tooltip,
 html[data-theme-mode='light'] .table-toolbar {
@@ -3265,6 +3266,11 @@ body.meta-pressed .ProseMirror .emdi-wikilink:hover {
   border-radius: 5px;
 }
 
+.ProseMirror strong code,
+.ProseMirror code strong {
+  font-weight: 700;
+}
+
 .ProseMirror .code-url {
   cursor: pointer;
 }
@@ -3749,7 +3755,7 @@ body.meta-pressed .ProseMirror .emdi-wikilink:hover {
   position: fixed;
   z-index: 460;
   width: 256px;
-  max-height: 312px;
+  max-height: 360px;
   overflow-y: auto;
   padding: 5px;
   border-radius: 10px;
@@ -3764,6 +3770,21 @@ body.meta-pressed .ProseMirror .emdi-wikilink:hover {
 }
 
 .slash-menu.hidden { display: none; }
+
+.slash-section-label {
+  padding: 6px 9px 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-faint);
+  user-select: none;
+}
+
+.slash-section-label:not(:first-child) {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
 
 .slash-item {
   display: flex;
@@ -3799,9 +3820,95 @@ body.meta-pressed .ProseMirror .emdi-wikilink:hover {
   flex-shrink: 0;
 }
 
+.slash-badge-bold { font-family: var(--font-sans); font-weight: 800; }
+.slash-badge-italic { font-family: Georgia, serif; font-style: italic; font-weight: 600; }
+.slash-badge-strike { font-family: var(--font-sans); text-decoration: line-through; }
+.slash-badge-highlight {
+  font-family: var(--font-sans);
+  background: var(--mark-bg);
+  color: var(--mark-text);
+  border-color: rgba(249, 226, 175, 0.32);
+}
+
 .slash-meta { display: flex; flex-direction: column; min-width: 0; }
 .slash-title { font-size: 12.5px; font-weight: 600; color: var(--text-strong); }
 .slash-desc { font-size: 11px; color: var(--text-muted); }
+
+/* Slash Menu Markdown Syntax Hover Guide Popup */
+.slash-md-hint {
+  position: fixed;
+  z-index: 465;
+  width: 248px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: var(--overlay-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-accent);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  animation: slashHintFadeIn 0.12s ease-out;
+}
+
+.slash-md-hint.hidden { display: none; }
+
+@keyframes slashHintFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.slash-hint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.slash-hint-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+}
+
+.slash-hint-name {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slash-hint-code {
+  margin: 0;
+  padding: 8px 9px;
+  border-radius: 7px;
+  background: var(--code-block-bg);
+  border: 1px solid var(--border);
+  color: var(--code-inline-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.slash-hint-tip {
+  font-size: 11px;
+  line-height: 1.42;
+  color: var(--text-muted);
+}
 
 /* Context Menu */
 .context-menu {
@@ -3986,6 +4093,7 @@ body.print-mode .settings-backdrop,
 body.print-mode .frontmatter-card,
 body.print-mode .bubble-menu,
 body.print-mode .slash-menu,
+body.print-mode .slash-md-hint,
 body.print-mode .table-toolbar,
 body.print-mode .context-menu,
 body.print-mode .link-tooltip,
@@ -4073,6 +4181,7 @@ body.print-mode .ProseMirror td {
   .frontmatter-card,
   .bubble-menu,
   .slash-menu,
+  .slash-md-hint,
   .table-toolbar,
   .context-menu,
   .link-tooltip,
