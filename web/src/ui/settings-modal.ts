@@ -156,8 +156,10 @@ export class SettingsModalController {
     this.fontVal.textContent = `${s.fontSize}px`;
     this.widthToggle.checked = s.narrowWidth;
     this.autoSaveToggle.checked = s.autoSave;
-    this.vaultPathEl.textContent = s.defaultVaultPath || '자동 탐지 (열린 파일 기준 .obsidian 탐색)';
-    this.vaultPathEl.title = s.defaultVaultPath || '';
+    this.vaultPathEl.textContent =
+      s.defaultVaultPath ||
+      (s.userHomePath ? `기본값: 사용자 홈 폴더 (${s.userHomePath})` : '기본값: 사용자 홈 폴더');
+    this.vaultPathEl.title = s.defaultVaultPath || s.userHomePath || '';
     this.btnClearVault.classList.toggle('hidden', !s.defaultVaultPath);
 
     this.renderReleasesPane();

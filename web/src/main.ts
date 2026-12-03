@@ -149,6 +149,7 @@ let latestUpdateState: UpdateStatePayload | null = null;
 let currentThemeId = 'lavender';
 let currentAccentId = 'auto';
 let defaultVaultPath = '';
+let userHomePath = '';
 
 function applyThemeAndNotify(themeId: string, accentId: string, persist = true) {
   const palette = applyThemePalette(themeId, accentId);
@@ -1910,6 +1911,13 @@ const commandPalette = new CommandPaletteController({
       run: () => postNative({ type: 'revealInFinder', tabId: activeTabId ?? '' }),
     },
     {
+      id: 'go-home-folder',
+      title: '탐색기 홈 폴더로 이동',
+      category: '파일',
+      keywords: ['home', 'folder', 'vault', '홈', '폴더', '루트'],
+      run: () => fileTree.goHome(),
+    },
+    {
       id: 'open-folder',
       title: '폴더 열기...',
       category: '파일',
@@ -2034,6 +2042,7 @@ const settingsModal = new SettingsModalController({
     narrowWidth: isNarrowWidth,
     autoSave: autoSaveEnabled,
     defaultVaultPath,
+    userHomePath,
   }),
   getUpdateState: () => latestUpdateState,
   onThemeChange: (themeId, accentId) => {
@@ -2978,6 +2987,12 @@ window.__emdi = {
     }
     if (typeof payload.defaultVaultPath === 'string') {
       defaultVaultPath = payload.defaultVaultPath;
+    }
+    if (typeof payload.userHomePath === 'string') {
+      userHomePath = payload.userHomePath;
+    }
+    if (typeof payload.defaultVaultPath === 'string' || typeof payload.userHomePath === 'string') {
+      fileTree.setHomeConfig({ customHomePath: defaultVaultPath, userHomePath });
     }
     if (settingsModal.isVisible) {
       settingsModal.syncUI();

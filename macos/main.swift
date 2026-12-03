@@ -1754,13 +1754,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func currentSettingsPayload() -> [String: Any] {
         let ud = UserDefaults.standard
         let fontSize = ud.object(forKey: fontSizeKey) as? Double ?? 15.5
+        let userHome = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
         return [
             "themeId": ud.string(forKey: themeIdKey) ?? "catppuccin-mocha",
             "accentId": ud.string(forKey: accentIdKey) ?? "auto",
             "fontSize": fontSize,
             "narrowWidth": ud.bool(forKey: narrowWidthKey),
             "autoSave": autoSaveEnabled,
-            "defaultVaultPath": ud.string(forKey: defaultVaultPathKey) ?? ""
+            "defaultVaultPath": ud.string(forKey: defaultVaultPathKey) ?? "",
+            "userHomePath": userHome
         ]
     }
 
@@ -1806,7 +1808,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.message = "주기 노트(⌥1~4)에서 사용할 기본 볼트 폴더를 선택하세요."
+        panel.message = "파일 탐색기 홈 버튼과 주기 노트(⌥1~4)에서 사용할 홈 폴더를 선택하세요."
         let handleOK: (NSApplication.ModalResponse) -> Void = { [weak self] response in
             guard let self = self, response == .OK, let url = panel.url else { return }
             UserDefaults.standard.set(url.standardizedFileURL.path, forKey: self.defaultVaultPathKey)

@@ -14,6 +14,13 @@ const SIDEBAR_WIDTH_KEY = 'emdi:sidebarWidth';
 const SIDEBAR_OPEN_KEY = 'emdi:sidebarOpen';
 const TREE_MD_ONLY_KEY = 'emdi:treeOnlyMarkdown';
 
+function normalizeDirPath(p: string): string {
+  const trimmed = p.trim().replace(/\\/g, '/');
+  if (!trimmed) return '';
+  if (trimmed === '/' || /^[A-Za-z]:\/$/.test(trimmed)) return trimmed;
+  return trimmed.replace(/\/+$/, '');
+}
+
 function dirOf(filePath: string): string {
   const idx = filePath.lastIndexOf('/');
   return idx > 0 ? filePath.slice(0, idx) : '/';
@@ -58,6 +65,8 @@ export class FileTreeController {
   private rootName = '';
   private parentPath = '';
   private vaultRootPath = '';
+  private customHomePath = '';
+  private userHomePath = '';
   private expandedPaths = new Set<string>();
   private childrenCache = new Map<string, TreeNodeItem[]>();
   private loadingPaths = new Set<string>();
@@ -314,15 +323,50 @@ export class FileTreeController {
 
   // ── Rendering ──
 
+  setHomeConfig(opts: { customHomePath?: string; userHomePath?: string }) {
+    if (typeof opts.customHomePath === 'string') {
+      this.customHomePath = opts.customHomePath.trim();
+    }
+    if (typeof opts.userHomePath === 'string') {
+      this.userHomePath = opts.userHomePath.trim();
+    }
+    this.renderHeader();
+  }
+
+  getHomeFolderPath(): string {
+    return normalizeDirPath(this.customHomePath) || normalizeDirPath(this.userHomePath);
+  }
+
+  goHome() {
+    const homePath = this.getHomeFolderPath();
+    if (!homePath) return;
+    if (!this.sidebarOpen) {
+      this.setSidebarOpen(true);
+    }
+    this.setRoot(homePath, this.opts.getActiveFilePath());
+  }
+
   private renderHeader() {
     this.rootNameEl.textContent = this.rootName || '열린 폴더 없음';
     this.rootNameEl.title = this.rootPath || '';
     this.btnUp.disabled = !this.parentPath;
-    const showVaultBtn = Boolean(this.vaultRootPath && this.vaultRootPath !== this.rootPath);
-    this.btnVault.classList.toggle('hidden', !showVaultBtn);
-    if (showVaultBtn) {
-      const vaultName = this.vaultRootPath.split('/').filter(Boolean).pop() || '볼트';
-      this.btnVault.title = `볼트 루트로 확장 (${vaultName})`;
+
+    const homePath = this.getHomeFolderPath();
+    const hasHome = Boolean(homePath);
+    this.btnVault.classList.toggle('hidden', !hasHome);
+    if (hasHome) {
+      const isAtHome = normalizeDirPath(this.rootPath) === homePath;
+      this.btnVault.disabled = isAtHome;
+      const homeName = homePath.split('/').filter(Boolean).pop() || homePath;
+      if (this.customHomePath) {
+        this.btnVault.title = isAtHome
+          ? `현재 홈 폴더 (${homeName})`
+          : `홈 폴더로 이동 (${homeName})`;
+      } else {
+        this.btnVault.title = isAtHome
+          ? `현재 사용자 홈 폴더 (${homeName} · 설정에서 변경 가능)`
+          : `사용자 홈 폴더로 이동 (${homeName} · 설정에서 변경 가능)`;
+      }
     }
   }
 
@@ -729,9 +773,7 @@ export class FileTreeController {
     });
 
     this.btnVault.addEventListener('click', () => {
-      if (this.vaultRootPath) {
-        this.setRoot(this.vaultRootPath, this.opts.getActiveFilePath());
-      }
+      this.goHome();
     });
 
     this.btnRevealActive.addEventListener('click', () => {

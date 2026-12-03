@@ -339,6 +339,10 @@ fn emdi_message(
                 (s, a)
             };
 
+            let user_home = dirs::home_dir()
+                .map(|p| norm_path(&p))
+                .unwrap_or_default();
+
             call_web_js(
                 &app,
                 "applySettings",
@@ -349,6 +353,7 @@ fn emdi_message(
                     "narrowWidth": settings.narrow_width,
                     "autoSave": settings.auto_save,
                     "defaultVaultPath": settings.default_vault_path,
+                    "userHomePath": user_home,
                 }),
             );
             call_web_js(&app, "setAutoSave", &json!({ "enabled": settings.auto_save }));
@@ -899,7 +904,10 @@ fn emdi_message(
             let app_clone = app.clone();
             let state_clone = state_arc.clone();
             std::thread::spawn(move || {
-                if let Some(dir) = rfd::FileDialog::new().pick_folder() {
+                if let Some(dir) = rfd::FileDialog::new()
+                    .set_title("홈 폴더 선택")
+                    .pick_folder()
+                {
                     let norm = norm_path(&dir);
                     let snapshot = {
                         let mut st = state_clone.lock().unwrap();
@@ -955,7 +963,7 @@ fn emdi_message(
                 call_web_js(
                     &app,
                     "showToast",
-                    &json!({ "message": "설정(Ctrl+,)에서 기본 볼트 폴더를 먼저 지정하세요" }),
+                    &json!({ "message": "설정(Ctrl+,)에서 홈 폴더를 먼저 지정하세요" }),
                 );
             }
         }

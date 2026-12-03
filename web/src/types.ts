@@ -112,6 +112,7 @@ export interface AppSettingsPayload {
   narrowWidth: boolean;
   autoSave: boolean;
   defaultVaultPath: string;
+  userHomePath?: string;
 }
 
 export interface UpdateStatePayload {
