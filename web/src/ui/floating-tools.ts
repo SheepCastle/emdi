@@ -389,6 +389,7 @@ export class FloatingToolsController {
       this.closeLinkForm();
     });
     this.bubbleLinkInput.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Enter') {
         event.preventDefault();
         this.applyLink();

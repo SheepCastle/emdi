@@ -48,6 +48,7 @@ export class FindReplaceController {
     });
 
     this.findInput.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Enter') {
         event.preventDefault();
         if (event.shiftKey) this.prev();
@@ -59,6 +60,7 @@ export class FindReplaceController {
     });
 
     this.replaceInput.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Enter') {
         event.preventDefault();
         this.replaceOne();
