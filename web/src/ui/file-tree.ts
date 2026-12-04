@@ -8,6 +8,7 @@ export interface FileTreeOptions {
   getOpenTabFiles: () => { fileName: string; filePath: string; fileKind: FileKind; ext: string }[];
   showToast: (msg: string) => void;
   onQuickOpenClose?: () => void;
+  onFilterEscape?: () => void;
 }
 
 const SIDEBAR_WIDTH_KEY = 'emdi:sidebarWidth';
@@ -72,6 +73,7 @@ export class FileTreeController {
   private loadingPaths = new Set<string>();
   private filterQuery = '';
   private filterResults: TreeNodeItem[] = [];
+  private lastFilterResultsQuery = '';
   private filterTimer: number | undefined;
   private contextTarget: TreeNodeItem | null = null;
   private requestSeq = 0;
@@ -164,6 +166,7 @@ export class FileTreeController {
       this.filterInput.value = '';
       this.filterQuery = '';
       this.filterResults = [];
+      this.lastFilterResultsQuery = '';
       this.filterClearBtn.classList.add('hidden');
     }
     if (this.rootPath && isDescendantPath(active, this.rootPath)) {
@@ -287,6 +290,7 @@ export class FileTreeController {
     }
     if (payload.query.trim() !== this.filterQuery.trim()) return;
     this.filterResults = payload.items;
+    this.lastFilterResultsQuery = payload.query.trim();
     this.renderTree();
   }
 
@@ -788,6 +792,7 @@ export class FileTreeController {
       if (this.filterTimer) window.clearTimeout(this.filterTimer);
       if (!this.filterQuery.trim()) {
         this.filterResults = [];
+        this.lastFilterResultsQuery = '';
         this.renderTree();
         return;
       }
@@ -795,10 +800,48 @@ export class FileTreeController {
       this.filterTimer = window.setTimeout(() => this.triggerTreeFilterSearch(), 110);
     });
 
+    this.filterInput.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (this.filterTimer) {
+          window.clearTimeout(this.filterTimer);
+          this.filterTimer = undefined;
+        }
+        if (this.filterQuery || this.filterInput.value) {
+          this.filterInput.value = '';
+          this.filterQuery = '';
+          this.filterResults = [];
+          this.lastFilterResultsQuery = '';
+          this.filterClearBtn.classList.add('hidden');
+          this.renderTree();
+        }
+        this.filterInput.blur();
+        (this.opts.onFilterEscape ?? this.opts.onQuickOpenClose)?.();
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        const trimmed = this.filterQuery.trim();
+        if (!trimmed) return;
+        if (this.filterResults.length > 0 && this.lastFilterResultsQuery === trimmed) {
+          const first = this.filterResults[0];
+          if (first) {
+            this.opts.postNative({ type: 'openFilePath', path: first.path });
+          }
+        } else if (this.rootPath) {
+          if (this.filterTimer) {
+            window.clearTimeout(this.filterTimer);
+            this.filterTimer = undefined;
+          }
+          this.triggerTreeFilterSearch();
+        }
+      }
+    });
+
     this.filterClearBtn.addEventListener('click', () => {
       this.filterInput.value = '';
       this.filterQuery = '';
       this.filterResults = [];
+      this.lastFilterResultsQuery = '';
       this.filterClearBtn.classList.add('hidden');
       this.renderTree();
       this.filterInput.focus();

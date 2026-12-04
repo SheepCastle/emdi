@@ -280,6 +280,7 @@ const fileTree = new FileTreeController({
     tabs.map((t) => ({ fileName: t.fileName, filePath: t.filePath, fileKind: t.fileKind, ext: t.ext })),
   showToast,
   onQuickOpenClose: focusActiveEditor,
+  onFilterEscape: focusActiveEditor,
 });
 
 const inspector = new InspectorController({
