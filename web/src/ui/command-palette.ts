@@ -121,6 +121,7 @@ export class CommandPaletteController {
     });
 
     this.input.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         this.close();
