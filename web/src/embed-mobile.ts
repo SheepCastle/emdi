@@ -66,6 +66,7 @@ interface MobileDocPayload {
   editable?: boolean;
   mode?: 'rich' | 'source';
   fontSize?: number;
+  anchor?: string;
 }
 
 interface SlashEntry {
@@ -87,10 +88,13 @@ declare global {
       setMode: (mode: 'rich' | 'source') => void;
       applyTheme: (payload: MobileThemePayload) => void;
       toggleFind: () => void;
+      toggleOutline: () => void;
       requestSave: () => void;
       getMarkdown: () => string;
       markSaved: (savedContent?: string) => void;
       insertText: (text: string) => void;
+      insertImage: (relativePath: string, alt?: string) => void;
+      scrollToHeading: (anchor: string) => void;
       focusEditor: () => void;
     };
   }
@@ -119,6 +123,11 @@ const slashSheetEl = document.getElementById('mobile-slash-sheet') as HTMLDivEle
 const slashTitleEl = document.getElementById('mobile-slash-title') as HTMLSpanElement;
 const slashListEl = document.getElementById('mobile-slash-list') as HTMLDivElement;
 const slashCloseBtn = document.getElementById('mobile-slash-close') as HTMLButtonElement;
+
+const outlineSheetEl = document.getElementById('mobile-outline-sheet') as HTMLDivElement;
+const outlineTitleEl = document.getElementById('mobile-outline-title') as HTMLSpanElement;
+const outlineListEl = document.getElementById('mobile-outline-list') as HTMLDivElement;
+const outlineCloseBtn = document.getElementById('mobile-outline-close') as HTMLButtonElement;
 
 const tableBarEl = document.getElementById('mobile-table-bar') as HTMLDivElement;
 const toolbarEl = document.getElementById('mobile-toolbar') as HTMLElement;
@@ -450,6 +459,16 @@ function insertSourceToken(prefix: string, suffix = '', placeholder = '') {
 function runCommand(cmd: string) {
   if (!isEditable) return;
   if (cmd !== 'slash') closeSlashSheet();
+  closeOutlineSheet();
+
+  if (cmd === 'voice') {
+    postNative({ type: 'requestVoiceInsert' });
+    return;
+  }
+  if (cmd === 'image') {
+    postNative({ type: 'requestImageInsert' });
+    return;
+  }
 
   if (currentMode === 'source') {
     switch (cmd) {
@@ -726,6 +745,97 @@ function closeSlashSheet() {
   slashSheetEl.classList.add('hidden');
 }
 
+function closeOutlineSheet() {
+  outlineSheetEl.classList.add('hidden');
+}
+
+interface OutlineHeading {
+  level: number;
+  text: string;
+  pos: number;
+}
+
+function extractHeadings(): OutlineHeading[] {
+  const out: OutlineHeading[] = [];
+  if (currentMode === 'rich') {
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'heading') {
+        const text = node.textContent.trim();
+        if (text) {
+          out.push({ level: Number(node.attrs.level || 1), text, pos: pos + 1 });
+        }
+      }
+    });
+  } else {
+    const lines = sourceEditorEl.value.split('\n');
+    let offset = 0;
+    for (const ln of lines) {
+      const m = ln.match(/^(#{1,4})\s+(.+?)\s*$/);
+      if (m) {
+        out.push({ level: m[1].length, text: m[2], pos: offset });
+      }
+      offset += ln.length + 1;
+    }
+  }
+  return out;
+}
+
+function toggleOutlineSheet() {
+  if (!outlineSheetEl.classList.contains('hidden')) {
+    closeOutlineSheet();
+    return;
+  }
+  closeSlashSheet();
+  const headings = extractHeadings();
+  outlineTitleEl.textContent = `문서 목차 (${headings.length})`;
+  outlineListEl.innerHTML = '';
+  if (headings.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'mobile-outline-empty';
+    empty.textContent = '이 문서에는 제목(#)이 없습니다.';
+    outlineListEl.appendChild(empty);
+  } else {
+    for (const h of headings) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `mobile-outline-item lvl-${Math.min(4, Math.max(1, h.level))}`;
+      btn.innerHTML = `<span class="mobile-outline-tag">H${h.level}</span><span></span>`;
+      const labelSpan = btn.querySelector('span:last-child');
+      if (labelSpan) labelSpan.textContent = h.text;
+      btn.addEventListener('click', () => {
+        closeOutlineSheet();
+        jumpToHeadingPos(h.pos);
+      });
+      outlineListEl.appendChild(btn);
+    }
+  }
+  outlineSheetEl.classList.remove('hidden');
+}
+
+function jumpToHeadingPos(pos: number) {
+  if (currentMode === 'rich') {
+    editor.commands.setTextSelection(pos);
+    scrollRichPosIntoView(pos);
+  } else {
+    sourceEditorEl.focus();
+    sourceEditorEl.setSelectionRange(pos, pos);
+    const ratio = pos / Math.max(1, sourceEditorEl.value.length);
+    editorScrollEl.scrollTo({ top: Math.max(0, editorScrollEl.scrollHeight * ratio - 80), behavior: 'smooth' });
+  }
+}
+
+function scrollToHeadingAnchor(anchor: string) {
+  const clean = anchor.trim().toLowerCase();
+  if (!clean) return;
+  const headings = extractHeadings();
+  const match =
+    headings.find((h) => h.text.toLowerCase() === clean) ||
+    headings.find((h) => h.text.toLowerCase().includes(clean));
+  if (match) {
+    window.setTimeout(() => jumpToHeadingPos(match.pos), 120);
+  }
+}
+
 function checkSlashTrigger() {
   if (currentMode !== 'rich' || !isEditable) {
     closeSlashSheet();
@@ -971,6 +1081,7 @@ tableBarEl.addEventListener('click', (ev) => {
 });
 
 slashCloseBtn.addEventListener('click', () => closeSlashSheet());
+outlineCloseBtn.addEventListener('click', () => closeOutlineSheet());
 
 findInputEl.addEventListener('input', () => updateFindSearch(true));
 findInputEl.addEventListener('keydown', (ev) => {
@@ -1028,6 +1139,7 @@ function setMode(nextMode: 'rich' | 'source') {
 
 function loadDocument(payload: MobileDocPayload) {
   closeSlashSheet();
+  closeOutlineSheet();
   closeFindBar();
   suppressDirty = true;
   currentPath = payload.path ?? '';
@@ -1071,6 +1183,9 @@ function loadDocument(payload: MobileDocPayload) {
   suppressDirty = false;
   updateToolbarActiveStates();
   emitStateNow();
+  if (payload.anchor) {
+    scrollToHeadingAnchor(payload.anchor);
+  }
 }
 
 function applyTheme(payload: MobileThemePayload) {
@@ -1128,6 +1243,7 @@ window.__emdiMobile = {
       closeFindBar();
     }
   },
+  toggleOutline: () => toggleOutlineSheet(),
   requestSave: () => {
     const md = getCurrentMarkdown();
     postNative({ type: 'saveContent', markdown: md });
@@ -1149,6 +1265,17 @@ window.__emdiMobile = {
       editor.chain().focus().insertContent(text).run();
     }
   },
+  insertImage: (relativePath: string, alt = '') => {
+    if (!isEditable || !relativePath) return;
+    imageReloadNonce += 1;
+    if (currentMode === 'source') {
+      insertSourceToken(`\n![${alt}](${relativePath})\n`);
+    } else {
+      editor.chain().focus().setImage({ src: relativePath, alt }).run();
+    }
+    showToast('사진을 삽입했습니다');
+  },
+  scrollToHeading: (anchor: string) => scrollToHeadingAnchor(anchor),
   focusEditor: () => {
     if (currentMode === 'source') {
       sourceEditorEl.focus();

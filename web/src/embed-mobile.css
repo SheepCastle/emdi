@@ -395,6 +395,48 @@ body.emdi-mobile-body {
   color: var(--text-muted);
 }
 
+.mobile-outline-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--text-strong);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-outline-item:active {
+  background: var(--accent-soft);
+}
+
+.mobile-outline-item.lvl-2 { padding-left: 20px; color: var(--text); }
+.mobile-outline-item.lvl-3 { padding-left: 32px; color: var(--text-muted); font-size: 12.5px; }
+.mobile-outline-item.lvl-4 { padding-left: 44px; color: var(--text-muted); font-size: 12px; }
+
+.mobile-outline-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 5px;
+  padding: 2px 5px;
+  flex-shrink: 0;
+}
+
+.mobile-outline-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
 .mobile-toast {
   position: fixed;
   left: 50%;
