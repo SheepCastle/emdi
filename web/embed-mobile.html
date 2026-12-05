@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>emdi mobile editor</title>
+  </head>
+  <body class="emdi-mobile-body">
+    <div id="mobile-shell" class="mobile-shell">
+      <div id="mobile-find-bar" class="mobile-find-bar hidden">
+        <input
+          id="mobile-find-input"
+          type="search"
+          placeholder="문서 내 검색"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+        <span id="mobile-find-count" class="mobile-find-count">0/0</span>
+        <button id="mobile-find-prev" type="button" class="mobile-find-btn" aria-label="이전 결과">▲</button>
+        <button id="mobile-find-next" type="button" class="mobile-find-btn" aria-label="다음 결과">▼</button>
+        <button id="mobile-find-close" type="button" class="mobile-find-btn" aria-label="닫기">✕</button>
+      </div>
+
+      <main id="editor-scroll" class="editor-scroll mobile-editor-scroll">
+        <div class="document-container mobile-doc-container">
+          <section id="frontmatter-card" class="frontmatter-card hidden">
+            <button id="frontmatter-toggle" class="frontmatter-toggle" type="button">
+              <span class="fm-chevron">▸</span>
+              <span class="fm-label">YAML</span>
+              <span id="frontmatter-preview" class="fm-preview"></span>
+            </button>
+            <div id="frontmatter-body" class="frontmatter-body hidden">
+              <textarea id="frontmatter-textarea" spellcheck="false" autocomplete="off"></textarea>
+            </div>
+          </section>
+
+          <div id="rich-editor" class="rich-editor"></div>
+          <textarea
+            id="source-editor"
+            class="source-editor mobile-source-editor hidden"
+            spellcheck="false"
+            autocomplete="off"
+          ></textarea>
+        </div>
+      </main>
+
+      <div id="mobile-slash-sheet" class="mobile-slash-sheet hidden">
+        <div class="mobile-slash-head">
+          <span id="mobile-slash-title">블록 삽입</span>
+          <button id="mobile-slash-close" type="button" class="mobile-slash-close">닫기</button>
+        </div>
+        <div id="mobile-slash-list" class="mobile-slash-list"></div>
+      </div>
+
+      <div id="mobile-table-bar" class="mobile-table-bar hidden">
+        <button type="button" data-table-cmd="addRowAfter">+행</button>
+        <button type="button" data-table-cmd="addColumnAfter">+열</button>
+        <button type="button" data-table-cmd="deleteRow">행삭제</button>
+        <button type="button" data-table-cmd="deleteColumn">열삭제</button>
+        <button type="button" data-table-cmd="deleteTable" class="danger">표삭제</button>
+      </div>
+
+      <nav id="mobile-toolbar" class="mobile-toolbar" aria-label="마크다운 서식 도구">
+        <button type="button" class="mt-btn" data-cmd="undo" aria-label="되돌리기">↩</button>
+        <button type="button" class="mt-btn" data-cmd="redo" aria-label="다시실행">↪</button>
+        <span class="mt-sep"></span>
+        <button type="button" class="mt-btn accent" data-cmd="slash" aria-label="블록 메뉴">/</button>
+        <button type="button" class="mt-btn" data-cmd="h1">H1</button>
+        <button type="button" class="mt-btn" data-cmd="h2">H2</button>
+        <button type="button" class="mt-btn" data-cmd="h3">H3</button>
+        <button type="button" class="mt-btn" data-cmd="task">☑</button>
+        <button type="button" class="mt-btn" data-cmd="bullet">•</button>
+        <button type="button" class="mt-btn" data-cmd="ordered">1.</button>
+        <span class="mt-sep"></span>
+        <button type="button" class="mt-btn bold" data-cmd="bold">B</button>
+        <button type="button" class="mt-btn italic" data-cmd="italic">I</button>
+        <button type="button" class="mt-btn strike" data-cmd="strike">S</button>
+        <button type="button" class="mt-btn mark" data-cmd="highlight">형광</button>
+        <button type="button" class="mt-btn mono" data-cmd="code">&lt;/&gt;</button>
+        <span class="mt-sep"></span>
+        <button type="button" class="mt-btn" data-cmd="quote">인용</button>
+        <button type="button" class="mt-btn" data-cmd="callout">콜아웃</button>
+        <button type="button" class="mt-btn" data-cmd="table">표</button>
+        <button type="button" class="mt-btn" data-cmd="codeblock">코드블록</button>
+        <button type="button" class="mt-btn" data-cmd="mermaid">Mermaid</button>
+        <button type="button" class="mt-btn" data-cmd="wikilink">[[링크]]</button>
+        <button type="button" class="mt-btn" data-cmd="date">날짜</button>
+        <button type="button" class="mt-btn" data-cmd="hr">구분선</button>
+      </nav>
+    </div>
+
+    <div id="lightbox" class="lightbox hidden">
+      <button id="lightbox-close" class="lightbox-close" type="button" aria-label="닫기">×</button>
+      <div class="lightbox-stage">
+        <img id="lightbox-img" class="lightbox-img" alt="" />
+        <div id="lightbox-caption" class="lightbox-caption hidden"></div>
+      </div>
+    </div>
+
+    <div id="mobile-toast" class="mobile-toast hidden"></div>
+
+    <script type="module" src="/src/embed-mobile.ts"></script>
+  </body>
+</html>

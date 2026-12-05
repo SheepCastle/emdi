@@ -71,6 +71,7 @@ async function getMermaid(): Promise<MermaidAPI> {
 // ── Image Context Provider ──
 
 let imageContextProvider: () => { tabId: string; nonce: number } = () => ({ tabId: '', nonce: 1 });
+let customImageSrcResolver: ((rawSrc: string) => string) | null = null;
 let copyFeedbackHandler: (text: string) => void = () => {};
 let openFilePathHandler: (path: string) => void = () => {};
 
@@ -78,11 +79,15 @@ export function setExtensionProviders(opts: {
   getImageContext: () => { tabId: string; nonce: number };
   onCopyText: (text: string) => void;
   onOpenFilePath?: (path: string) => void;
+  resolveImageSrc?: (rawSrc: string) => string;
 }) {
   imageContextProvider = opts.getImageContext;
   copyFeedbackHandler = opts.onCopyText;
   if (opts.onOpenFilePath) {
     openFilePathHandler = opts.onOpenFilePath;
+  }
+  if (opts.resolveImageSrc !== undefined) {
+    customImageSrcResolver = opts.resolveImageSrc;
   }
 }
 
@@ -94,6 +99,9 @@ export function toViewImageSrc(rawSrc: string | null | undefined): string {
   const src = (rawSrc ?? '').trim();
   if (!src) return '';
   if (isExternalOrDataSrc(src)) return src;
+  if (customImageSrcResolver) {
+    return customImageSrcResolver(src);
+  }
   const { tabId, nonce } = imageContextProvider();
   const tabQuery = tabId ? `&tabId=${encodeURIComponent(tabId)}` : '';
   const isWindowsTauri =

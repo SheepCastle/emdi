@@ -1,0 +1,417 @@
+/* Mobile Embed Overrides for 곁에 (Gyeote) Android WebView */
+
+html,
+body.emdi-mobile-body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--surface-0);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: contain;
+}
+
+.mobile-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.mobile-find-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.mobile-find-bar.hidden {
+  display: none;
+}
+
+.mobile-find-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-0);
+  color: var(--text-strong);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  outline: none;
+}
+
+.mobile-find-bar input:focus {
+  border-color: var(--accent);
+}
+
+.mobile-find-count {
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  min-width: 34px;
+  text-align: center;
+}
+
+.mobile-find-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-strong);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mobile-editor-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px 64px;
+}
+
+.mobile-doc-container {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+}
+
+.mobile-editor-scroll .frontmatter-card {
+  margin-bottom: 14px;
+  border-radius: 10px;
+}
+
+.mobile-editor-scroll .frontmatter-toggle {
+  padding: 8px 12px;
+}
+
+.mobile-editor-scroll .ProseMirror {
+  min-height: 46vh;
+  font-size: var(--doc-font-size, 15px);
+  line-height: 1.75;
+  padding-bottom: 36px;
+}
+
+.mobile-editor-scroll .ProseMirror h1 {
+  font-size: 1.5em;
+  margin-top: 0.7em;
+  margin-bottom: 0.45em;
+  padding-bottom: 0.25em;
+}
+
+.mobile-editor-scroll .ProseMirror h2 {
+  font-size: 1.28em;
+  margin-top: 1.05em;
+  margin-bottom: 0.4em;
+}
+
+.mobile-editor-scroll .ProseMirror h3 {
+  font-size: 1.12em;
+  margin-top: 0.9em;
+  margin-bottom: 0.35em;
+}
+
+/* Touch-friendly task checkboxes */
+.mobile-editor-scroll .ProseMirror ul[data-type='taskList'] li {
+  gap: 10px;
+  margin: 0.38em 0;
+}
+
+.mobile-editor-scroll .ProseMirror ul[data-type='taskList'] li > label {
+  padding-top: 2px;
+}
+
+.mobile-editor-scroll .ProseMirror ul[data-type='taskList'] li > label input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
+}
+
+/* Mobile-friendly tables & code blocks */
+.mobile-editor-scroll .ProseMirror th,
+.mobile-editor-scroll .ProseMirror td {
+  padding: 8px 10px;
+  min-width: 82px;
+  font-size: 0.9em;
+}
+
+.mobile-editor-scroll .emdi-codeblock pre {
+  padding: 12px 13px;
+}
+
+.mobile-source-editor {
+  width: 100%;
+  min-height: 55vh;
+  padding: 13px 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.68;
+  box-sizing: border-box;
+}
+
+/* Contextual Table Bar */
+.mobile-table-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  overflow-x: auto;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mobile-table-bar.hidden {
+  display: none;
+}
+
+.mobile-table-bar button {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-strong);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mobile-table-bar button.danger {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.32);
+}
+
+/* Sticky Bottom Formatting Toolbar */
+.mobile-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  background: var(--surface-1);
+  border-top: 1px solid var(--border);
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-shrink: 0;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mobile-toolbar.hidden {
+  display: none;
+}
+
+.mobile-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.mt-btn {
+  height: 32px;
+  min-width: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-strong);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.mt-btn.accent {
+  background: var(--accent-soft);
+  border-color: var(--border-accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.mt-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+.mt-btn.bold {
+  font-weight: 800;
+}
+
+.mt-btn.italic {
+  font-style: italic;
+  font-family: Georgia, serif;
+}
+
+.mt-btn.strike {
+  text-decoration: line-through;
+}
+
+.mt-btn.mark {
+  background: var(--mark-bg);
+  color: var(--mark-text);
+  border-color: transparent;
+}
+
+.mt-btn.mono {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.mt-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+/* Mobile Slash Sheet */
+.mobile-slash-sheet {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 54px;
+  max-height: 46vh;
+  z-index: 460;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: var(--overlay-bg);
+  border: 1px solid var(--border-accent);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+}
+
+.mobile-slash-sheet.hidden {
+  display: none;
+}
+
+.mobile-slash-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.mobile-slash-close {
+  border: none;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.mobile-slash-list {
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mobile-slash-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-slash-item:active,
+.mobile-slash-item.active {
+  background: var(--accent-soft);
+}
+
+.mobile-slash-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mobile-slash-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mobile-slash-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.mobile-slash-desc {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.mobile-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 62px;
+  transform: translateX(-50%);
+  z-index: 600;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text-strong);
+  border: 1px solid var(--border-strong);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  pointer-events: none;
+}
+
+.mobile-toast.hidden {
+  display: none;
+}
