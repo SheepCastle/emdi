@@ -267,7 +267,7 @@ function focusActiveEditor() {
   const tab = getActiveTab();
   if (!tab) return;
   if (tab.isSourceMode) {
-    sourceEditorEl.focus();
+    sourceEditorEl.focus({ preventScroll: true });
   } else if (tab.fileKind === 'markdown') {
     editor.commands.focus();
   }
@@ -340,6 +340,7 @@ function insertImageAtCursor(relativePath: string, alt = '') {
   if (!tab || tab.fileKind !== 'markdown') return;
   if (tab.isSourceMode) {
     const snippet = `![${alt}](${relativePath})`;
+    const prevScrollTop = sourceEditorEl.scrollTop;
     const start = sourceEditorEl.selectionStart ?? sourceEditorEl.value.length;
     const end = sourceEditorEl.selectionEnd ?? start;
     const val = sourceEditorEl.value;
@@ -347,6 +348,7 @@ function insertImageAtCursor(relativePath: string, alt = '') {
     const nextPos = start + snippet.length;
     sourceEditorEl.selectionStart = nextPos;
     sourceEditorEl.selectionEnd = nextPos;
+    sourceEditorEl.scrollTop = prevScrollTop;
     autoResizeSource();
     markActiveDirty(true);
     updateDocStats();
@@ -780,10 +782,14 @@ function createFreshEditorStateForBody(bodyMarkdown: string): EditorState {
   return editor.state;
 }
 
+function isTabUsingSourceScroll(tab: TabDocState | null): boolean {
+  return Boolean(tab && tab.isSourceMode && isEditableTextKind(tab.fileKind));
+}
+
 function snapshotCurrentTab() {
   const cur = getActiveTab();
   if (!cur) return;
-  cur.scrollTop = editorScrollEl.scrollTop;
+  cur.scrollTop = isTabUsingSourceScroll(cur) ? sourceEditorEl.scrollTop : editorScrollEl.scrollTop;
   cur.frontmatterOpen = frontmatterCard.classList.contains('open');
   if (cur.fileKind === 'markdown') {
     if (cur.isSourceMode) {
@@ -890,7 +896,8 @@ function releasePreviewStages(keep?: 'html' | 'pdf' | 'image') {
 }
 
 function mountTabToView(tab: TabDocState, anchor?: string, preserveScroll = false) {
-  const savedScroll = preserveScroll ? editorScrollEl.scrollTop : tab.scrollTop;
+  const currentScrollEl = editorScrollEl.classList.contains('source-mode-active') ? sourceEditorEl : editorScrollEl;
+  const savedScroll = preserveScroll ? currentScrollEl.scrollTop : tab.scrollTop;
   imageReloadNonce += 1;
   activeTabId = tab.id;
   floatingTools.hideAll();
@@ -902,6 +909,7 @@ function mountTabToView(tab: TabDocState, anchor?: string, preserveScroll = fals
 
   // Hide all stages first
   editorScrollEl.classList.add('hidden');
+  editorScrollEl.classList.remove('source-mode-active');
   htmlStageEl.classList.add('hidden');
   pdfStageEl.classList.add('hidden');
   imageStageEl.classList.add('hidden');
@@ -936,6 +944,7 @@ function mountTabToView(tab: TabDocState, anchor?: string, preserveScroll = fals
     releasePreviewStages();
     editorScrollEl.classList.remove('hidden');
     if (tab.isSourceMode) {
+      editorScrollEl.classList.add('source-mode-active');
       sourceEditorEl.classList.remove('hidden');
       sourceEditorEl.value = tab.sourceValue;
       autoResizeSource();
@@ -951,6 +960,7 @@ function mountTabToView(tab: TabDocState, anchor?: string, preserveScroll = fals
     releasePreviewStages();
     editorScrollEl.classList.remove('hidden');
     if (tab.isSourceMode) {
+      editorScrollEl.classList.add('source-mode-active');
       sourceEditorEl.classList.remove('hidden');
       sourceEditorEl.value = tab.sourceValue;
       autoResizeSource();
@@ -985,10 +995,12 @@ function mountTabToView(tab: TabDocState, anchor?: string, preserveScroll = fals
   }
 
   if (!editorScrollEl.classList.contains('hidden')) {
-    const prevBehavior = editorScrollEl.style.scrollBehavior;
-    editorScrollEl.style.scrollBehavior = 'auto';
+    const useSourceScroll = isTabUsingSourceScroll(tab);
     requestAnimationFrame(() => {
-      if (anchor && tab.fileKind === 'markdown') {
+      if (useSourceScroll) {
+        editorScrollEl.scrollTop = 0;
+        sourceEditorEl.scrollTop = savedScroll;
+      } else if (anchor && tab.fileKind === 'markdown') {
         if (!scrollToAnchor(anchor)) {
           editorScrollEl.scrollTop = savedScroll;
         }
@@ -996,7 +1008,6 @@ function mountTabToView(tab: TabDocState, anchor?: string, preserveScroll = fals
         editorScrollEl.scrollTop = savedScroll;
       }
       requestAnimationFrame(() => {
-        editorScrollEl.style.scrollBehavior = prevBehavior;
         highlightActiveOutlineHeading();
       });
     });
@@ -1311,8 +1322,11 @@ tabContextMenuEl.addEventListener('click', (event) => {
 // ── Source Mode, Width Mode, Focus Mode, Font Size, Save, Rich Copy ──
 
 function autoResizeSource() {
-  sourceEditorEl.style.height = 'auto';
-  sourceEditorEl.style.height = `${Math.max(sourceEditorEl.scrollHeight, window.innerHeight - 170)}px`;
+  // Desktop source mode uses native viewport-filled textarea scrolling to prevent
+  // WebKit focus-jump and height-collapse scroll resets on long documents.
+  if (sourceEditorEl.style.height) {
+    sourceEditorEl.style.height = '';
+  }
 }
 
 function toggleSourceMode() {
@@ -1324,7 +1338,7 @@ function toggleSourceMode() {
     if (!tab.isSourceMode) {
       tab.isSourceMode = true;
       mountTabToView(tab, undefined, true);
-      sourceEditorEl.focus();
+      sourceEditorEl.focus({ preventScroll: true });
     } else {
       tab.sourceValue = sourceEditorEl.value;
       tab.content = sourceEditorEl.value;
@@ -1336,6 +1350,8 @@ function toggleSourceMode() {
 
   // Markdown toggle
   if (!tab.isSourceMode) {
+    const maxRichScroll = Math.max(0, editorScrollEl.scrollHeight - editorScrollEl.clientHeight);
+    const scrollRatio = maxRichScroll > 0 ? editorScrollEl.scrollTop / maxRichScroll : 0;
     const full = getMarkdownFromEditor(tab);
     tab.isSourceMode = true;
     tab.sourceValue = full;
@@ -1343,10 +1359,18 @@ function toggleSourceMode() {
     sourceEditorEl.value = full;
     frontmatterCard.classList.add('hidden');
     richEditorEl.classList.add('hidden');
+    editorScrollEl.classList.add('source-mode-active');
+    editorScrollEl.scrollTop = 0;
     sourceEditorEl.classList.remove('hidden');
     autoResizeSource();
-    sourceEditorEl.focus();
+    sourceEditorEl.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      const maxSourceScroll = Math.max(0, sourceEditorEl.scrollHeight - sourceEditorEl.clientHeight);
+      sourceEditorEl.scrollTop = Math.round(scrollRatio * maxSourceScroll);
+    });
   } else {
+    const maxSourceScroll = Math.max(0, sourceEditorEl.scrollHeight - sourceEditorEl.clientHeight);
+    const scrollRatio = maxSourceScroll > 0 ? sourceEditorEl.scrollTop / maxSourceScroll : 0;
     const full = sourceEditorEl.value;
     const { hasFm, fm, body } = splitFrontmatter(full);
     tab.hasFrontmatter = hasFm;
@@ -1355,12 +1379,18 @@ function toggleSourceMode() {
     tab.content = full;
     tab.isSourceMode = false;
     sourceEditorEl.classList.add('hidden');
+    editorScrollEl.classList.remove('source-mode-active');
     richEditorEl.classList.remove('hidden');
     renderFrontmatterUI(tab);
     tab.editorState = createFreshEditorStateForBody(body);
     updateOutline();
-  inspector.refreshAll(false);
+    inspector.refreshAll(false);
     editor.commands.focus();
+    requestAnimationFrame(() => {
+      const maxRichScroll = Math.max(0, editorScrollEl.scrollHeight - editorScrollEl.clientHeight);
+      editorScrollEl.scrollTop = Math.round(scrollRatio * maxRichScroll);
+      highlightActiveOutlineHeading();
+    });
   }
 
   syncToolbarForTab(tab);
@@ -1487,9 +1517,11 @@ function toggleTaskCheckbox() {
         return line.replace(/^(\s*)/, '$1- [ ] ');
       })
       .join('\n');
+    const prevScrollTop = sourceEditorEl.scrollTop;
     sourceEditorEl.value = val.slice(0, lineStart) + updated + val.slice(lineEnd);
     sourceEditorEl.selectionStart = lineStart;
     sourceEditorEl.selectionEnd = lineStart + updated.length;
+    sourceEditorEl.scrollTop = prevScrollTop;
     autoResizeSource();
     markActiveDirty(true);
     updateDocStats();
@@ -1534,9 +1566,11 @@ function toggleHighlightAction() {
       nextStart = start + 2;
       nextEnd = nextStart + sel.length;
     }
+    const prevScrollTop = sourceEditorEl.scrollTop;
     sourceEditorEl.value = val.slice(0, start) + replacement + val.slice(end);
     sourceEditorEl.selectionStart = nextStart;
     sourceEditorEl.selectionEnd = nextEnd;
+    sourceEditorEl.scrollTop = prevScrollTop;
     autoResizeSource();
     markActiveDirty(true);
     updateDocStats();
@@ -1556,11 +1590,13 @@ function openLinkEditorAction() {
     const end = sourceEditorEl.selectionEnd ?? start;
     const sel = val.slice(start, end) || '링크 텍스트';
     const snippet = `[${sel}](url)`;
+    const prevScrollTop = sourceEditorEl.scrollTop;
     sourceEditorEl.value = val.slice(0, start) + snippet + val.slice(end);
     const urlStart = start + sel.length + 3;
-    sourceEditorEl.focus();
+    sourceEditorEl.focus({ preventScroll: true });
     sourceEditorEl.selectionStart = urlStart;
     sourceEditorEl.selectionEnd = urlStart + 3;
+    sourceEditorEl.scrollTop = prevScrollTop;
     autoResizeSource();
     markActiveDirty(true);
     updateDocStats();
@@ -1616,9 +1652,11 @@ function moveLineAction(delta: number) {
       deltaChars = below.length + 1;
     }
 
+    const prevScrollTop = sourceEditorEl.scrollTop;
     sourceEditorEl.value = lines.join('\n');
     sourceEditorEl.selectionStart = Math.max(0, selStart + deltaChars);
     sourceEditorEl.selectionEnd = Math.max(0, selEnd + deltaChars);
+    sourceEditorEl.scrollTop = prevScrollTop;
     markActiveDirty(true);
     return;
   }

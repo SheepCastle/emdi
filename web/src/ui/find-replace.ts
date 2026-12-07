@@ -124,7 +124,7 @@ export class FindReplaceController {
     this.barEl.classList.add('hidden');
     this.clearHighlights();
     if (this.opts.isSourceMode()) {
-      this.opts.sourceEditorEl.focus();
+      this.opts.sourceEditorEl.focus({ preventScroll: true });
     } else {
       this.opts.editor.commands.focus();
     }
@@ -203,8 +203,10 @@ export class FindReplaceController {
       if (this.sourceMatches.length === 0) return;
       const idx = ((this.activeIndex % this.sourceMatches.length) + this.sourceMatches.length) % this.sourceMatches.length;
       const match = this.sourceMatches[idx];
+      const prevScrollTop = this.opts.sourceEditorEl.scrollTop;
       const val = this.opts.sourceEditorEl.value;
       this.opts.sourceEditorEl.value = val.slice(0, match.start) + replacement + val.slice(match.end);
+      this.opts.sourceEditorEl.scrollTop = prevScrollTop;
       this.opts.onSourceMutated();
       this.refresh(true);
       return;
@@ -230,12 +232,14 @@ export class FindReplaceController {
       this.computeSourceMatches(query);
       if (this.sourceMatches.length === 0) return;
       const count = this.sourceMatches.length;
+      const prevScrollTop = this.opts.sourceEditorEl.scrollTop;
       let val = this.opts.sourceEditorEl.value;
       for (let i = this.sourceMatches.length - 1; i >= 0; i--) {
         const m = this.sourceMatches[i];
         val = val.slice(0, m.start) + replacement + val.slice(m.end);
       }
       this.opts.sourceEditorEl.value = val;
+      this.opts.sourceEditorEl.scrollTop = prevScrollTop;
       this.opts.onSourceMutated();
       this.activeIndex = 0;
       this.refresh(false);
@@ -275,14 +279,13 @@ export class FindReplaceController {
   private scrollSourceMatch(match: { start: number; end: number }) {
     const el = this.opts.sourceEditorEl;
     el.setSelectionRange(match.start, match.end);
-    // Approximate line scroll in textarea
+    // Approximate line scroll inside the viewport-sized textarea
     const before = el.value.slice(0, match.start);
-    const lineNum = before.split('\n').length;
-    const approxY = Math.max(0, lineNum * 23 - 180);
-    const scrollParent = document.getElementById('editor-scroll');
-    if (scrollParent) {
-      scrollParent.scrollTop = approxY;
-    }
+    const lineIndex = before.split('\n').length - 1;
+    const computedLineHeight = Number.parseFloat(window.getComputedStyle(el).lineHeight);
+    const lineHeight = Number.isFinite(computedLineHeight) && computedLineHeight > 0 ? computedLineHeight : 23.22;
+    const approxY = Math.max(0, lineIndex * lineHeight - el.clientHeight * 0.35);
+    el.scrollTop = approxY;
   }
 
   private scrollRichMatch(match: SearchMatch) {

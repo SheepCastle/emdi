@@ -356,9 +356,11 @@ function syncFrontmatterCard() {
 }
 
 function autoResizeSource() {
+  const prevScrollTop = editorScrollEl.scrollTop;
   sourceEditorEl.style.height = 'auto';
   const minH = Math.max(320, editorScrollEl.clientHeight - 40);
   sourceEditorEl.style.height = `${Math.max(minH, sourceEditorEl.scrollHeight + 16)}px`;
+  editorScrollEl.scrollTop = prevScrollTop;
 }
 
 function computeStats(): { chars: number; tasksDone: number; tasksTotal: number } {
