@@ -1,4 +1,4 @@
-# 엠디 (emdi) v2.7.7
+# 엠디 (emdi) v2.7.8
 
 **한국어** | [English](README.en.md)
 

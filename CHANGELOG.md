@@ -2,6 +2,12 @@
 
 엠디(emdi)의 모든 주요 변경 이력을 Semantic Versioning 규칙에 따라 기록합니다.
 
+## [2.7.8] - 2026-12-07
+
+### Fixed
+- **macOS 리치 에디터 커서 높이 과다 현상 수정**: macOS WebKit(`WKWebView`)에서 본문 커서가 글자 높이가 아닌 `line-height: 1.82` 전체 높이로 위쪽 여백까지 길게 뻗던 문제를 해결하기 위해, macOS WebKit 전용 글리프 높이 커스텀 캐럿(`CustomCaretController`)을 적용했습니다. 한글 IME 조합 중이나 텍스트 드래그 선택 시 자동으로 숨기며, Windows WebView2는 기존 네이티브 커서를 유지합니다.
+- **원문 모드 줄간격 정돈**: 원문 `<textarea>`의 `line-height`를 `1.72`에서 `1.56`으로 다듬어 원문 모드 커서 높이도 과도하게 길어지지 않도록 개선했습니다.
+
 ## [2.7.7] - 2026-12-07
 
 ### Fixed
