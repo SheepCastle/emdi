@@ -36,6 +36,7 @@ import {
 } from './extensions';
 import { FindReplaceController } from './ui/find-replace';
 import { FloatingToolsController } from './ui/floating-tools';
+import { CustomCaretController } from './ui/custom-caret';
 import { FileTreeController } from './ui/file-tree';
 import { CommandPaletteController, type CommandItem } from './ui/command-palette';
 import { SettingsModalController } from './ui/settings-modal';
@@ -182,6 +183,10 @@ try {
 }
 
 const isMacPlatform = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+const isWebKitEngine =
+  isMacPlatform &&
+  (Boolean(window.webkit?.messageHandlers?.emdi) ||
+    (/AppleWebKit/i.test(navigator.userAgent) && !/Chrome|Chromium|Edg|OPR/i.test(navigator.userAgent)));
 document.documentElement.dataset.platform = isMacPlatform ? 'macos' : 'windows';
 
 function formatPlatformShortcut(macText: string): string {
@@ -527,6 +532,22 @@ const floatingTools = new FloatingToolsController({
     return !tab || tab.fileKind !== 'markdown' || tab.isSourceMode;
   },
   editorScrollEl,
+});
+
+const customCaret = new CustomCaretController({
+  editor,
+  richEditorEl,
+  editorScrollEl,
+  isActiveView: () => {
+    const tab = getActiveTab();
+    return Boolean(
+      tab &&
+        tab.fileKind === 'markdown' &&
+        !tab.isSourceMode &&
+        !richEditorEl.classList.contains('hidden')
+    );
+  },
+  enabled: isWebKitEngine,
 });
 
 // ── Serialization & Frontmatter ──
@@ -901,6 +922,7 @@ function mountTabToView(tab: TabDocState, anchor?: string, preserveScroll = fals
   imageReloadNonce += 1;
   activeTabId = tab.id;
   floatingTools.hideAll();
+  customCaret.hide();
 
   document.title = tab.fileName || '엠디';
   fileBreadcrumbEl.textContent = formatBreadcrumb(tab.filePath, tab.fileName);
@@ -1009,6 +1031,7 @@ function mountTabToView(tab: TabDocState, anchor?: string, preserveScroll = fals
       }
       requestAnimationFrame(() => {
         highlightActiveOutlineHeading();
+        customCaret.refresh(false);
       });
     });
   }
@@ -1333,6 +1356,7 @@ function toggleSourceMode() {
   const tab = getActiveTab();
   if (!tab || !isEditableTextKind(tab.fileKind)) return;
   floatingTools.hideAll();
+  customCaret.hide();
 
   if (tab.fileKind === 'html' || tab.fileKind === 'code' || tab.fileKind === 'text') {
     if (!tab.isSourceMode) {
@@ -1390,6 +1414,7 @@ function toggleSourceMode() {
       const maxRichScroll = Math.max(0, editorScrollEl.scrollHeight - editorScrollEl.clientHeight);
       editorScrollEl.scrollTop = Math.round(scrollRatio * maxRichScroll);
       highlightActiveOutlineHeading();
+      customCaret.refresh(true);
     });
   }
 
@@ -1416,6 +1441,7 @@ function applyWidthMode(narrow: boolean, announce = false) {
   if (announce) {
     showToast(narrow ? '읽기 집중 폭 (760px)' : '반응형 본문 폭', 1600);
   }
+  customCaret.refresh(false);
 }
 
 function toggleWidthMode() {
@@ -1454,6 +1480,7 @@ function requestSave(targetTabId?: string, saveAs = false) {
 function applyFontSize(size: number) {
   currentFontSize = Math.min(24, Math.max(12, size));
   document.documentElement.style.setProperty('--doc-font-size', `${currentFontSize}px`);
+  customCaret.refresh(false);
 }
 
 function copyRichText() {
@@ -3091,6 +3118,7 @@ window.__emdi = {
     document.body.classList.toggle('print-mode', Boolean(enabled));
     if (enabled) {
       floatingTools.hideAll();
+      customCaret.hide();
       hideLinkTooltip();
       fileTree.closeQuickOpen(false);
       commandPalette.close(false);

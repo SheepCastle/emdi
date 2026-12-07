@@ -3007,6 +3007,10 @@ html[data-theme-mode='light'] .table-toolbar {
 }
 
 /* ── Rich Editor (ProseMirror / TipTap) ── */
+.rich-editor {
+  position: relative;
+}
+
 .rich-editor.hidden,
 .source-editor.hidden {
   display: none;
@@ -3022,6 +3026,41 @@ html[data-theme-mode='light'] .table-toolbar {
   caret-color: var(--accent);
   word-break: keep-all;
   overflow-wrap: break-word;
+}
+
+html.emdi-custom-caret-enabled .ProseMirror {
+  caret-color: transparent;
+}
+
+.emdi-custom-caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 20;
+  will-change: transform, opacity;
+}
+
+.emdi-custom-caret.hidden {
+  display: none;
+}
+
+.emdi-custom-caret.blinking {
+  animation: emdi-caret-blink 1.06s steps(1, end) infinite;
+}
+
+@keyframes emdi-caret-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
 }
 
 .ProseMirror p.is-editor-empty:first-child::before {
@@ -3627,7 +3666,7 @@ body.meta-pressed .ProseMirror .emdi-wikilink:hover {
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 13.5px;
-  line-height: 1.72;
+  line-height: 1.56;
   outline: none;
   resize: none;
   caret-color: var(--accent);
@@ -4116,6 +4155,7 @@ body.print-mode .table-toolbar,
 body.print-mode .context-menu,
 body.print-mode .link-tooltip,
 body.print-mode .lightbox,
+body.print-mode .emdi-custom-caret,
 body.print-mode .emdi-codeblock-header {
   display: none !important;
 }
