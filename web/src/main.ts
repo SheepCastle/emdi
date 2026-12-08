@@ -1958,7 +1958,7 @@ const commandPalette = new CommandPaletteController({
       category: '파일',
       shortcut: '⌘⇧E',
       keywords: ['pdf', 'export', '내보내기'],
-      run: () => postNative({ type: 'exportPDF' }),
+      run: () => triggerPrintOrExport('pdf'),
     },
     {
       id: 'print-doc',
@@ -1966,7 +1966,7 @@ const commandPalette = new CommandPaletteController({
       category: '파일',
       shortcut: '⌘P',
       keywords: ['print', '인쇄'],
-      run: () => postNative({ type: 'printDoc' }),
+      run: () => triggerPrintOrExport('print'),
     },
     {
       id: 'reveal-finder',
@@ -2805,9 +2805,14 @@ window.addEventListener('keydown', (event) => {
       copyRichText();
       return;
     }
+    if (winKey === 'e' && event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      triggerPrintOrExport('pdf');
+      return;
+    }
     if (winKey === 'p' && !event.shiftKey && !event.altKey) {
       event.preventDefault();
-      window.print();
+      triggerPrintOrExport('print');
       return;
     }
   }
@@ -2993,6 +2998,57 @@ window.addEventListener('blur', () => {
   hideLinkTooltip();
 });
 
+function setPrintModeState(enabled: boolean) {
+  document.body.classList.toggle('print-mode', enabled);
+  if (enabled) {
+    floatingTools.hideAll();
+    customCaret.hide();
+    hideLinkTooltip();
+    fileTree.closeQuickOpen(false);
+    commandPalette.close(false);
+    settingsModal.close();
+    feedbackModal.close();
+  }
+}
+
+let inBrowserPrintDialog = false;
+
+function triggerPrintOrExport(kind: 'print' | 'pdf') {
+  if (isMacPlatform) {
+    postNative({ type: kind === 'pdf' ? 'exportPDF' : 'printDoc' });
+    return;
+  }
+  setPrintModeState(true);
+  const cleanup = () => {
+    inBrowserPrintDialog = false;
+    setPrintModeState(false);
+  };
+  window.addEventListener('afterprint', cleanup, { once: true });
+  window.requestAnimationFrame(() => {
+    try {
+      window.print();
+    } finally {
+      if (!inBrowserPrintDialog) {
+        cleanup();
+      }
+    }
+  });
+}
+
+window.addEventListener('beforeprint', () => {
+  if (!isMacPlatform) {
+    inBrowserPrintDialog = true;
+    setPrintModeState(true);
+  }
+});
+
+window.addEventListener('afterprint', () => {
+  if (!isMacPlatform) {
+    inBrowserPrintDialog = false;
+    setPrintModeState(false);
+  }
+});
+
 // ── Expose Native Bridge API ──
 
 window.__emdi = {
@@ -3115,16 +3171,7 @@ window.__emdi = {
     btnAutoSave.classList.toggle('active', autoSaveEnabled);
   },
   setPrintMode: ({ enabled }) => {
-    document.body.classList.toggle('print-mode', Boolean(enabled));
-    if (enabled) {
-      floatingTools.hideAll();
-      customCaret.hide();
-      hideLinkTooltip();
-      fileTree.closeQuickOpen(false);
-      commandPalette.close(false);
-      settingsModal.close();
-      feedbackModal.close();
-    }
+    setPrintModeState(Boolean(enabled));
   },
   onTreeChildrenLoaded: (payload) => fileTree.onChildrenLoaded(payload),
   onTreeSearchResults: (payload) => fileTree.onSearchResults(payload),
