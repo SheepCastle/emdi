@@ -4140,6 +4140,7 @@ body.print-mode .source-editor {
 
 body.print-mode .sidebar-panel,
 body.print-mode .sidebar-resizer,
+body.print-mode .inspector-panel,
 body.print-mode .tabbar,
 body.print-mode .statusbar,
 body.print-mode .external-banner,
@@ -4147,6 +4148,7 @@ body.print-mode .update-banner,
 body.print-mode .find-bar,
 body.print-mode .quick-open-backdrop,
 body.print-mode .settings-backdrop,
+body.print-mode .feedback-backdrop,
 body.print-mode .frontmatter-card,
 body.print-mode .bubble-menu,
 body.print-mode .slash-menu,
@@ -4229,6 +4231,7 @@ body.print-mode .ProseMirror td {
 @media print {
   .sidebar-panel,
   .sidebar-resizer,
+  .inspector-panel,
   .tabbar,
   .statusbar,
   .external-banner,
@@ -4236,6 +4239,7 @@ body.print-mode .ProseMirror td {
   .find-bar,
   .quick-open-backdrop,
   .settings-backdrop,
+  .feedback-backdrop,
   .frontmatter-card,
   .bubble-menu,
   .slash-menu,
@@ -4244,6 +4248,7 @@ body.print-mode .ProseMirror td {
   .context-menu,
   .link-tooltip,
   .lightbox,
+  .emdi-custom-caret,
   .emdi-codeblock-header {
     display: none !important;
   }
