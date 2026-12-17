@@ -2946,11 +2946,14 @@ window.addEventListener('keydown', (event) => {
     return;
   }
 
-  if (/^[1-9]$/.test(event.key) && !event.shiftKey) {
-    const idx = Number(event.key) - 1;
-    if (tabs[idx]) {
+  if (/^[1-9]$/.test(event.key) && !event.shiftKey && !event.altKey) {
+    const targetTab =
+      event.key === '9'
+        ? tabs[tabs.length - 1]
+        : tabs[Number(event.key) - 1];
+    if (targetTab) {
       event.preventDefault();
-      activateTabLocal(tabs[idx].id, undefined, true);
+      activateTabLocal(targetTab.id, undefined, true);
     }
     return;
   }
