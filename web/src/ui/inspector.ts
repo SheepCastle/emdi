@@ -14,6 +14,7 @@ export interface InspectorOptions {
 const INSPECTOR_OPEN_KEY = 'emdi:inspectorOpen';
 const INSPECTOR_WIDTH_KEY = 'emdi:inspectorWidth';
 const INSPECTOR_TAB_KEY = 'emdi:inspectorTab';
+const INSPECTOR_TASKS_PENDING_KEY = 'emdi:inspectorTasksPendingOnly';
 
 export class InspectorController {
   private readonly opts: InspectorOptions;
@@ -35,6 +36,9 @@ export class InspectorController {
   private readonly summaryReadEl = document.getElementById('ins-stat-read') as HTMLElement;
   private readonly summaryTasksEl = document.getElementById('ins-stat-tasks') as HTMLElement;
 
+  private readonly tasksToolbarEl = document.getElementById('inspector-tasks-toolbar') as HTMLElement;
+  private readonly tasksSummaryEl = document.getElementById('inspector-tasks-summary') as HTMLElement;
+  private readonly btnTasksPending = document.getElementById('btn-inspector-tasks-pending') as HTMLButtonElement;
   private readonly tasksListEl = document.getElementById('inspector-tasks-list') as HTMLElement;
   private readonly tasksBadgeEl = document.getElementById('inspector-tasks-badge') as HTMLElement;
   private readonly outgoingListEl = document.getElementById('inspector-outgoing-list') as HTMLElement;
@@ -42,6 +46,7 @@ export class InspectorController {
 
   private openState = false;
   private activeTab: InspectorTab = 'outline';
+  private tasksPendingOnly = false;
   private backlinksSeq = 0;
   private lastBacklinksPath = '';
   private backlinksItems: BacklinkItem[] = [];
@@ -70,10 +75,31 @@ export class InspectorController {
       }
       const savedOpen = window.localStorage.getItem(INSPECTOR_OPEN_KEY);
       this.setOpen(savedOpen === 'true', false);
+      this.tasksPendingOnly = window.localStorage.getItem(INSPECTOR_TASKS_PENDING_KEY) === 'true';
     } catch {
       this.setOpen(false, false);
+      this.tasksPendingOnly = false;
     }
+    this.syncTasksFilterUI();
     this.setTab(this.activeTab, false);
+  }
+
+  private syncTasksFilterUI() {
+    this.btnTasksPending.classList.toggle('active', this.tasksPendingOnly);
+    this.btnTasksPending.setAttribute('aria-pressed', String(this.tasksPendingOnly));
+  }
+
+  private toggleTasksPendingOnly() {
+    this.tasksPendingOnly = !this.tasksPendingOnly;
+    this.syncTasksFilterUI();
+    try {
+      window.localStorage.setItem(INSPECTOR_TASKS_PENDING_KEY, String(this.tasksPendingOnly));
+    } catch {
+      // Ignore
+    }
+    if (this.openState && this.activeTab === 'tasks') {
+      this.renderTasks(this.opts.getActiveTabInfo());
+    }
   }
 
   setOpen(open: boolean, persist = true) {
@@ -189,6 +215,7 @@ export class InspectorController {
   private renderTasks(info: { filePath: string; fileName: string; fileKind: string } | null) {
     this.tasksListEl.innerHTML = '';
     if (!info || info.fileKind !== 'markdown') {
+      this.tasksToolbarEl.classList.add('hidden');
       this.tasksListEl.innerHTML = '<div class="inspector-empty">마크다운 문서의 체크박스가 여기에 표시됩니다.</div>';
       return;
     }
@@ -196,12 +223,27 @@ export class InspectorController {
     const root = this.opts.getRichEditorEl();
     const taskNodes = Array.from(root.querySelectorAll<HTMLLIElement>('ul[data-type="taskList"] li'));
     if (taskNodes.length === 0) {
+      this.tasksToolbarEl.classList.add('hidden');
       this.tasksListEl.innerHTML = '<div class="inspector-empty">이 문서에 할 일 항목(- [ ])이 없습니다.</div>';
       return;
     }
 
+    const pendingNodes = taskNodes.filter((li) => li.getAttribute('data-checked') !== 'true');
+    const pendingCount = pendingNodes.length;
+    this.tasksToolbarEl.classList.remove('hidden');
+    this.tasksSummaryEl.textContent =
+      pendingCount > 0
+        ? `미완료 ${pendingCount} / 전체 ${taskNodes.length}`
+        : `모두 완료 (${taskNodes.length})`;
+
+    const visibleNodes = this.tasksPendingOnly ? pendingNodes : taskNodes;
+    if (visibleNodes.length === 0) {
+      this.tasksListEl.innerHTML = `<div class="inspector-empty">남은 할 일이 없습니다. (완료 ${taskNodes.length}건)</div>`;
+      return;
+    }
+
     const frag = document.createDocumentFragment();
-    for (const li of taskNodes) {
+    for (const li of visibleNodes) {
       const checked = li.getAttribute('data-checked') === 'true';
       const contentDiv = li.querySelector<HTMLElement>(':scope > div');
       const rawText = (contentDiv?.textContent ?? '').trim() || '(내용 없음)';
@@ -375,6 +417,7 @@ export class InspectorController {
     this.tabOutlineBtn.addEventListener('click', () => this.setTab('outline'));
     this.tabTasksBtn.addEventListener('click', () => this.setTab('tasks'));
     this.tabLinksBtn.addEventListener('click', () => this.setTab('links'));
+    this.btnTasksPending.addEventListener('click', () => this.toggleTasksPendingOnly());
   }
 
   private bindResizer() {
