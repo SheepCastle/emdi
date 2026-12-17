@@ -580,28 +580,42 @@ fn emdi_message(
 
         "save" | "saveAs" => {
             let force_dialog = msg_type == "saveAs";
-            let tab_id = payload
+            let raw_tab_id = payload
                 .get("tabId")
                 .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string();
+                .unwrap_or("");
             let content = payload
                 .get("content")
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string();
-            let silent = payload
-                .get("silent")
-                .and_then(|v| v.as_bool())
-                .unwrap_or(false);
+            let is_auto_save = !force_dialog
+                && payload
+                    .get("autoSave")
+                    .or_else(|| payload.get("silent"))
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
 
-            let existing_path = {
-                let st = state_arc.lock().unwrap();
-                st.tabs
-                    .iter()
-                    .find(|t| t.id == tab_id)
-                    .and_then(|t| t.file_path.clone())
+            let (tab_id, existing_path) = match state_arc.lock() {
+                Ok(st) => {
+                    let resolved_id = if raw_tab_id.is_empty() {
+                        st.active_tab_id.clone().unwrap_or_default()
+                    } else {
+                        raw_tab_id.to_string()
+                    };
+                    let path = st
+                        .tabs
+                        .iter()
+                        .find(|t| t.id == resolved_id)
+                        .and_then(|t| t.file_path.clone());
+                    (resolved_id, path)
+                }
+                Err(_) => return,
             };
+
+            if is_auto_save && existing_path.is_none() {
+                return;
+            }
 
             let target_path = if !force_dialog && existing_path.is_some() {
                 existing_path
@@ -622,8 +636,7 @@ fn emdi_message(
                         .unwrap_or("제목 없음.md")
                         .to_string();
                     let p_url = preview_url_for(&path, &tab_id);
-                    {
-                        let mut st = state_arc.lock().unwrap();
+                    if let Ok(mut st) = state_arc.lock() {
                         if let Some(tab) = st.tabs.iter_mut().find(|t| t.id == tab_id) {
                             tab.file_path = Some(path);
                             tab.is_dirty = false;
@@ -638,7 +651,7 @@ fn emdi_message(
                             "fileName": file_name,
                             "filePath": norm,
                             "previewURL": p_url,
-                            "silent": silent,
+                            "silent": is_auto_save,
                         }),
                     );
                 }
@@ -768,18 +781,38 @@ fn emdi_message(
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string();
-            let base64_data = payload.get("base64").and_then(|v| v.as_str()).unwrap_or("");
-            let ext = payload.get("ext").and_then(|v| v.as_str()).unwrap_or("png");
+            let raw_base64 = payload
+                .get("dataBase64")
+                .or_else(|| payload.get("base64"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let base64_payload = raw_base64
+                .split_once(',')
+                .map(|(_, data)| data)
+                .unwrap_or(raw_base64);
+            let cleaned_base64: String = base64_payload
+                .chars()
+                .filter(|c| !c.is_whitespace())
+                .collect();
+            let explicit_ext = payload
+                .get("ext")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty());
             let alt = payload.get("alt").and_then(|v| v.as_str()).unwrap_or("");
-            let tab_id = payload.get("tabId").and_then(|v| v.as_str()).unwrap_or("");
+            let raw_tab_id = payload.get("tabId").and_then(|v| v.as_str()).unwrap_or("");
 
-            let doc_path = {
-                let st = state_arc.lock().unwrap();
+            let doc_path = state_arc.lock().ok().and_then(|st| {
+                let target_id = if raw_tab_id.is_empty() {
+                    st.active_tab_id.as_deref().unwrap_or("")
+                } else {
+                    raw_tab_id
+                };
                 st.tabs
                     .iter()
-                    .find(|t| t.id == tab_id)
+                    .find(|t| t.id == target_id)
                     .and_then(|t| t.file_path.clone())
-            };
+            });
 
             let Some(doc_dir) = doc_path.as_deref().and_then(|p| p.parent()) else {
                 call_web_js(
@@ -790,24 +823,42 @@ fn emdi_message(
                 return;
             };
 
-            let assets_dir = doc_dir.join("assets");
-            let _ = fs::create_dir_all(&assets_dir);
-            let ts = chrono::Local::now().format("%Y%m%d-%H%M%S");
-            let file_name = format!("pasted-{}.{}", ts, ext);
-            let dest = assets_dir.join(&file_name);
+            if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(&cleaned_base64) {
+                if !bytes.is_empty() {
+                    let ext = explicit_ext.unwrap_or_else(|| {
+                        if bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) {
+                            "png"
+                        } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+                            "jpg"
+                        } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+                            "gif"
+                        } else if bytes.len() >= 12
+                            && &bytes[0..4] == b"RIFF"
+                            && &bytes[8..12] == b"WEBP"
+                        {
+                            "webp"
+                        } else {
+                            "png"
+                        }
+                    });
+                    let assets_dir = doc_dir.join("assets");
+                    let _ = fs::create_dir_all(&assets_dir);
+                    let ts = chrono::Local::now().format("%Y%m%d-%H%M%S");
+                    let file_name = format!("pasted-{}.{}", ts, ext);
+                    let dest = assets_dir.join(&file_name);
 
-            if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(base64_data) {
-                if fs::write(&dest, bytes).is_ok() {
-                    call_web_js(
-                        &app,
-                        "onImageSaved",
-                        &json!({
-                            "requestId": req_id,
-                            "relativePath": format!("assets/{}", file_name),
-                            "alt": alt,
-                        }),
-                    );
-                    return;
+                    if fs::write(&dest, bytes).is_ok() {
+                        call_web_js(
+                            &app,
+                            "onImageSaved",
+                            &json!({
+                                "requestId": req_id,
+                                "relativePath": format!("assets/{}", file_name),
+                                "alt": alt,
+                            }),
+                        );
+                        return;
+                    }
                 }
             }
             call_web_js(
@@ -818,14 +869,25 @@ fn emdi_message(
         }
 
         "revealInFinder" => {
-            let tab_id = payload.get("tabId").and_then(|v| v.as_str()).unwrap_or("");
-            let path_opt = {
-                let st = state_arc.lock().unwrap();
-                st.tabs
-                    .iter()
-                    .find(|t| t.id == tab_id)
-                    .and_then(|t| t.file_path.clone())
-            };
+            let direct_path = payload
+                .get("path")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from);
+            let path_opt = direct_path.or_else(|| {
+                let raw_tab_id = payload.get("tabId").and_then(|v| v.as_str()).unwrap_or("");
+                state_arc.lock().ok().and_then(|st| {
+                    let target_id = if raw_tab_id.is_empty() {
+                        st.active_tab_id.as_deref().unwrap_or("")
+                    } else {
+                        raw_tab_id
+                    };
+                    st.tabs
+                        .iter()
+                        .find(|t| t.id == target_id)
+                        .and_then(|t| t.file_path.clone())
+                })
+            });
             if let Some(p) = path_opt {
                 let _ = std::process::Command::new("explorer")
                     .arg(format!("/select,{}", p.to_string_lossy()))
@@ -834,14 +896,25 @@ fn emdi_message(
         }
 
         "openWithDefaultApp" => {
-            let tab_id = payload.get("tabId").and_then(|v| v.as_str()).unwrap_or("");
-            let path_opt = {
-                let st = state_arc.lock().unwrap();
-                st.tabs
-                    .iter()
-                    .find(|t| t.id == tab_id)
-                    .and_then(|t| t.file_path.clone())
-            };
+            let direct_path = payload
+                .get("path")
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from);
+            let path_opt = direct_path.or_else(|| {
+                let raw_tab_id = payload.get("tabId").and_then(|v| v.as_str()).unwrap_or("");
+                state_arc.lock().ok().and_then(|st| {
+                    let target_id = if raw_tab_id.is_empty() {
+                        st.active_tab_id.as_deref().unwrap_or("")
+                    } else {
+                        raw_tab_id
+                    };
+                    st.tabs
+                        .iter()
+                        .find(|t| t.id == target_id)
+                        .and_then(|t| t.file_path.clone())
+                })
+            });
             if let Some(p) = path_opt {
                 let _ = open::that(p);
             }
