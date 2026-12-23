@@ -2,6 +2,11 @@
 
 엠디(emdi)의 모든 주요 변경 이력을 Semantic Versioning 규칙에 따라 기록합니다.
 
+## [2.7.11] - 2026-12-23
+
+### Added
+- **macOS `emdi://` URL 스킴 딥링크 지원 (`macos/Info.plist`, `macos/main.swift`)**: `emdi://open?file=<볼트 상대경로 또는 절대경로>`(선택 `anchor`) 호출 시 `엠디.app`에서 해당 노트를 바로 열 수 있도록 등록했습니다(NFD/NFC 경로 호환 포함). `전체 프로젝트 간트.html`의 `엠디에서 열기` 버튼과 연동됩니다.
+
 ## [2.7.10] - 2026-12-23
 
 ### Added

@@ -1862,12 +1862,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         openedFileAtLaunch = true
         for url in urls {
+            if url.scheme?.lowercased() == "emdi" {
+                handleEmdiDeepLink(url)
+                continue
+            }
             var isDir: ObjCBool = false
             if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue {
                 openFolderInExistingOrWindow(url: url, preferredWindow: activeController)
             } else {
                 openFileInExistingOrWindow(url: url, preferredWindow: activeController, anchor: nil)
             }
+        }
+    }
+
+    private func handleEmdiDeepLink(_ url: URL) {
+        guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
+        let items = comps.queryItems ?? []
+        let rawPath = items.first(where: { $0.name == "path" || $0.name == "file" })?.value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let anchor = items.first(where: { $0.name == "anchor" })?.value?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !rawPath.isEmpty else { return }
+
+        let targetURL: URL?
+        if rawPath.hasPrefix("/") {
+            targetURL = URL(fileURLWithPath: rawPath).standardizedFileURL
+        } else {
+            let seeds: [URL] = controllers.compactMap { $0.activeTab?.fileURL }
+            if let root = LocalFileResolver.shared.resolveDefaultVaultRoot(seedURLs: seeds) {
+                let candidate = root.appendingPathComponent(rawPath).standardizedFileURL
+                if FileManager.default.fileExists(atPath: candidate.path) {
+                    targetURL = candidate
+                } else {
+                    let nfd = root.appendingPathComponent(rawPath.decomposedStringWithCanonicalMapping).standardizedFileURL
+                    targetURL = FileManager.default.fileExists(atPath: nfd.path) ? nfd : candidate
+                }
+            } else {
+                targetURL = URL(fileURLWithPath: NSHomeDirectory())
+                    .appendingPathComponent("Library/CloudStorage")
+                    .appendingPathComponent(rawPath)
+                    .standardizedFileURL
+            }
+        }
+
+        guard let resolved = targetURL else { return }
+        var isDir: ObjCBool = false
+        if FileManager.default.fileExists(atPath: resolved.path, isDirectory: &isDir), isDir.boolValue {
+            openFolderInExistingOrWindow(url: resolved, preferredWindow: activeController)
+        } else {
+            openFileInExistingOrWindow(
+                url: resolved,
+                preferredWindow: activeController,
+                anchor: (anchor?.isEmpty == false) ? anchor : nil
+            )
         }
     }
 
