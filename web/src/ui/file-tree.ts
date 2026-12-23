@@ -49,6 +49,7 @@ export class FileTreeController {
   private readonly btnUp = document.getElementById('btn-tree-up') as HTMLButtonElement;
   private readonly btnVault = document.getElementById('btn-tree-vault') as HTMLButtonElement;
   private readonly btnRevealActive = document.getElementById('btn-tree-reveal-active') as HTMLButtonElement;
+  private readonly btnCollapseAll = document.getElementById('btn-tree-collapse-all') as HTMLButtonElement | null;
   private readonly btnRefresh = document.getElementById('btn-tree-refresh') as HTMLButtonElement;
   private readonly filterInput = document.getElementById('tree-filter-input') as HTMLInputElement;
   private readonly filterClearBtn = document.getElementById('btn-tree-filter-clear') as HTMLButtonElement;
@@ -292,6 +293,20 @@ export class FileTreeController {
     this.filterResults = payload.items;
     this.lastFilterResultsQuery = payload.query.trim();
     this.renderTree();
+  }
+
+  collapseAllFolders() {
+    if (!this.rootPath) return;
+    let collapsedCount = 0;
+    for (const dir of Array.from(this.expandedPaths)) {
+      if (dir !== this.rootPath) {
+        this.expandedPaths.delete(dir);
+        collapsedCount += 1;
+      }
+    }
+    this.expandedPaths.add(this.rootPath);
+    this.renderTree();
+    this.opts.showToast(collapsedCount > 0 ? `폴더 ${collapsedCount}개를 접었습니다` : '펼쳐진 폴더가 없습니다');
   }
 
   refreshTree(silent = false) {
@@ -783,6 +798,10 @@ export class FileTreeController {
 
     this.btnRevealActive.addEventListener('click', () => {
       this.revealActiveFile();
+    });
+
+    this.btnCollapseAll?.addEventListener('click', () => {
+      this.collapseAllFolders();
     });
 
     this.btnRefresh.addEventListener('click', () => this.refreshTree());
