@@ -22,8 +22,28 @@ TAG="v${VER}"
 ZIP_NAME="emdi-${TAG}-macos.zip"
 ZIP_PATH="$ROOT/build/$ZIP_NAME"
 
-echo "==> [1/4] Building 엠디 ${TAG} (Universal if supported)..."
+APP_BIN="$ROOT/build/엠디.app/Contents/MacOS/emdi"
+
+echo "==> [1/4] Building 엠디 ${TAG} (Universal: arm64 + x86_64)..."
 EMDI_UNIVERSAL=1 "$ROOT/build.sh"
+
+echo "==> Verifying Universal binary architectures..."
+if [ ! -f "$APP_BIN" ]; then
+  echo "ERROR: Built binary not found: $APP_BIN" >&2
+  exit 1
+fi
+FILE_INFO="$(file "$APP_BIN")"
+LIPO_INFO="$(lipo -info "$APP_BIN")"
+echo "   file: $FILE_INFO"
+echo "   lipo: $LIPO_INFO"
+if ! printf '%s\n' "$LIPO_INFO" | grep -qw "arm64" || \
+   ! printf '%s\n' "$LIPO_INFO" | grep -qw "x86_64" || \
+   ! printf '%s\n' "$FILE_INFO" | grep -qw "arm64" || \
+   ! printf '%s\n' "$FILE_INFO" | grep -qw "x86_64"; then
+  echo "ERROR: Release aborted! $APP_BIN must contain BOTH arm64 and x86_64 architectures." >&2
+  exit 1
+fi
+codesign --verify --deep --strict "$ROOT/build/엠디.app"
 
 echo "==> [2/4] Packaging release archive: $ZIP_NAME..."
 rm -f "$ZIP_PATH"

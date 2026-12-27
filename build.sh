@@ -22,7 +22,7 @@ SWIFT_SOURCES=(
   "$ROOT/macos/UpdateManager.swift"
   "$ROOT/macos/main.swift"
 )
-if [ "${EMDI_UNIVERSAL:-0}" = "1" ]; then
+if [ "${EMDI_UNIVERSAL:-1}" = "1" ]; then
   echo "   (building Universal binary: arm64 + x86_64)"
   swiftc -O -target arm64-apple-macos13.0 \
     -framework AppKit \
@@ -39,7 +39,15 @@ if [ "${EMDI_UNIVERSAL:-0}" = "1" ]; then
   lipo -create "$BUILD_DIR/emdi-arm64" "$BUILD_DIR/emdi-x86_64" \
     -output "$APP_BUNDLE/Contents/MacOS/emdi"
   rm -f "$BUILD_DIR/emdi-arm64" "$BUILD_DIR/emdi-x86_64"
+
+  LIPO_INFO="$(lipo -info "$APP_BUNDLE/Contents/MacOS/emdi")"
+  echo "   (lipo -info: $LIPO_INFO)"
+  if ! printf '%s\n' "$LIPO_INFO" | grep -qw "arm64" || ! printf '%s\n' "$LIPO_INFO" | grep -qw "x86_64"; then
+    echo "ERROR: Universal build failed verification; expected both arm64 and x86_64." >&2
+    exit 1
+  fi
 else
+  echo "   (WARNING: EMDI_UNIVERSAL=${EMDI_UNIVERSAL} - building single-architecture local binary; do NOT release)"
   swiftc -O \
     -framework AppKit \
     -framework WebKit \

@@ -2,6 +2,15 @@
 
 엠디(emdi)의 모든 주요 변경 이력을 Semantic Versioning 규칙에 따라 기록합니다.
 
+## [2.7.12] - 2026-12-27
+
+### Fixed
+- **macOS Universal Binary(`arm64 + x86_64`) 배포 복구 (`build.sh`)**: `v2.7.11` 릴리스가 `arm64` 단독 바이너리로 배포되어 Intel Mac(`x86_64`)에서 실행되지 않던 문제를 해결했습니다.
+- **단일 아키텍처 배포 재발 방지 가드 추가 (`build.sh`, `scripts/release.sh`)**: `build.sh`의 기본값을 `EMDI_UNIVERSAL=1`로 변경하고, `build.sh`와 `scripts/release.sh`에 `lipo -info` 및 `file` 검증을 추가해 `arm64`와 `x86_64`가 모두 포함되지 않으면 빌드 또는 릴리스를 즉시 중단하도록 개선했습니다.
+
+### Changed
+- **버전 메타데이터 정합화**: `v2.7.9`에 머물러 있던 `README.md`, `README.en.md`, `windows/Cargo.toml`, `windows/tauri.conf.json` 버전을 `2.7.12`로 함께 동기화했습니다.
+
 ## [2.7.11] - 2026-12-23
 
 ### Added
