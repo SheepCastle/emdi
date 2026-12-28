@@ -24,6 +24,7 @@ export class FindReplaceController {
   private readonly replaceAllBtn = document.getElementById('btn-replace-all') as HTMLButtonElement;
 
   private readonly opts: FindReplaceOptions;
+  private readonly isMac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
   private caseSensitive = false;
   private sourceMatches: { start: number; end: number }[] = [];
   private activeIndex = 0;
@@ -42,6 +43,20 @@ export class FindReplaceController {
   }
 
   private bindEvents() {
+    this.barEl.addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (
+        event.altKey &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.shiftKey &&
+        (event.code === 'KeyC' || event.key.toLowerCase() === 'c')
+      ) {
+        event.preventDefault();
+        this.toggleCaseSensitive();
+      }
+    });
+
     this.findInput.addEventListener('input', () => {
       this.activeIndex = 0;
       this.refresh(true);
@@ -63,7 +78,11 @@ export class FindReplaceController {
       if (event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Enter') {
         event.preventDefault();
-        this.replaceOne();
+        const isMod = this.isMac
+          ? event.metaKey && !event.ctrlKey
+          : event.ctrlKey && !event.metaKey;
+        if (isMod && !event.shiftKey && !event.altKey) this.replaceAll();
+        else if (!isMod && !event.altKey) this.replaceOne();
       } else if (event.key === 'Escape') {
         event.preventDefault();
         this.close();
@@ -77,10 +96,7 @@ export class FindReplaceController {
     });
 
     this.caseBtn.addEventListener('click', () => {
-      this.caseSensitive = !this.caseSensitive;
-      this.caseBtn.classList.toggle('active', this.caseSensitive);
-      this.activeIndex = 0;
-      this.refresh(true);
+      this.toggleCaseSensitive();
     });
 
     this.prevBtn.addEventListener('click', () => this.prev());
@@ -110,12 +126,28 @@ export class FindReplaceController {
         selected = this.opts.editor.state.doc.textBetween(from, to, ' ');
       }
     }
+    const prevQuery = this.findInput.value;
+    let didUpdateQuery = false;
     if (selected && !selected.includes('\n') && selected.length < 80) {
+      didUpdateQuery = selected !== prevQuery;
       this.findInput.value = selected;
     }
 
-    this.findInput.focus();
-    this.findInput.select();
+    if (withReplace && this.findInput.value.length > 0 && !didUpdateQuery) {
+      this.replaceInput.focus();
+      this.replaceInput.select();
+    } else {
+      this.findInput.focus();
+      this.findInput.select();
+    }
+    this.refresh(true);
+  }
+
+  private toggleCaseSensitive() {
+    this.caseSensitive = !this.caseSensitive;
+    this.caseBtn.classList.toggle('active', this.caseSensitive);
+    this.caseBtn.setAttribute('aria-pressed', String(this.caseSensitive));
+    this.activeIndex = 0;
     this.refresh(true);
   }
 
