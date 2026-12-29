@@ -132,7 +132,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, WKScri
         return tabs.first { $0.id == id }
     }
 
-    init(initialURLs: [URL?]) {
+    init(initialURLs: [URL?], initialAnchor: String? = nil) {
         let config = WKWebViewConfiguration()
         let userContent = WKUserContentController()
         config.userContentController = userContent
@@ -202,8 +202,8 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, WKScri
         startPollTimer()
 
         let targets = initialURLs.isEmpty ? [nil] : initialURLs
-        for item in targets {
-            openOrFocusTab(fileURL: item, anchor: nil)
+        for (index, item) in targets.enumerated() {
+            openOrFocusTab(fileURL: item, anchor: (index == 0) ? initialAnchor : nil)
         }
     }
 
@@ -1951,7 +1951,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        let controller = EditorWindowController(initialURLs: [url])
+        let controller = EditorWindowController(initialURLs: [url], initialAnchor: anchor)
         registerAndShow(controller: controller)
     }
 
